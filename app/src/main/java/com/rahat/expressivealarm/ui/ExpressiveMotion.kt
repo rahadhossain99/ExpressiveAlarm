@@ -47,7 +47,7 @@ class ExpressiveHaptics(
     fun tick() {
         if (!enabled) return
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && vibrator?.hasVibrator() == true) {
-            runCatching { vibrator.vibrate(VibrationEffect.createPredefined(VibrationEffect.EFFECT_TICK)) }
+            runCatching { vibrator?.vibrate(VibrationEffect.createPredefined(VibrationEffect.EFFECT_TICK)) }
         } else {
             view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
         }
@@ -56,7 +56,7 @@ class ExpressiveHaptics(
     fun impactMedium() {
         if (!enabled) return
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && vibrator?.hasVibrator() == true) {
-            runCatching { vibrator.vibrate(VibrationEffect.createPredefined(VibrationEffect.EFFECT_CLICK)) }
+            runCatching { vibrator?.vibrate(VibrationEffect.createPredefined(VibrationEffect.EFFECT_CLICK)) }
         } else {
             view.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
         }
@@ -65,7 +65,7 @@ class ExpressiveHaptics(
     fun confirm() {
         if (!enabled) return
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && vibrator?.hasVibrator() == true) {
-            runCatching { vibrator.vibrate(VibrationEffect.createPredefined(VibrationEffect.EFFECT_HEAVY_CLICK)) }
+            runCatching { vibrator?.vibrate(VibrationEffect.createPredefined(VibrationEffect.EFFECT_HEAVY_CLICK)) }
         } else {
             view.performHapticFeedback(HapticFeedbackConstants.CONFIRM)
         }
