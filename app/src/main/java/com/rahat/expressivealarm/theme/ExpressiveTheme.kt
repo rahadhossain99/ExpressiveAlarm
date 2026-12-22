@@ -31,69 +31,76 @@ import kotlin.math.cos
 import kotlin.math.min
 import kotlin.math.sin
 
-// Curated Material 3 Expressive Indigo/Iris static fallback palette
+// Warm Alabaster & Sunrise Terracotta (Light Mode) — Editorial Material 3 Expressive palette
 private val ExpressiveLightColors = expressiveLightColorScheme().copy(
-    primary = Color(0xFF4338CA),
+    primary = Color(0xFFC84B11),
     onPrimary = Color(0xFFFFFFFF),
-    primaryContainer = Color(0xFFE0E7FF),
-    onPrimaryContainer = Color(0xFF1E1B4B),
-    secondary = Color(0xFF5B5F7A),
+    primaryContainer = Color(0xFFFFE4D1),
+    onPrimaryContainer = Color(0xFF4A1700),
+    secondary = Color(0xFF755A4A),
     onSecondary = Color(0xFFFFFFFF),
-    secondaryContainer = Color(0xFFE4E7F5),
-    onSecondaryContainer = Color(0xFF181B2E),
-    tertiary = Color(0xFF9333EA),
+    secondaryContainer = Color(0xFFF5E6DA),
+    onSecondaryContainer = Color(0xFF2B180D),
+    tertiary = Color(0xFF0F6B5D),
     onTertiary = Color(0xFFFFFFFF),
-    tertiaryContainer = Color(0xFFF3E8FF),
-    onTertiaryContainer = Color(0xFF3B0764),
-    error = Color(0xFFDC2626),
+    tertiaryContainer = Color(0xFFD4F2EB),
+    onTertiaryContainer = Color(0xFF00201B),
+    error = Color(0xFFBA1A1A),
     onError = Color(0xFFFFFFFF),
-    errorContainer = Color(0xFFFEE2E2),
-    onErrorContainer = Color(0xFF7F1D1D),
-    background = Color(0xFFF6F6FB),
-    onBackground = Color(0xFF111322),
-    surface = Color(0xFFF6F6FB),
-    onSurface = Color(0xFF111322),
-    surfaceVariant = Color(0xFFE6E8F4),
-    onSurfaceVariant = Color(0xFF494D68),
-    outline = Color(0xFF7A7E99),
-    outlineVariant = Color(0xFFD6D9EA),
+    errorContainer = Color(0xFFFFDAD6),
+    onErrorContainer = Color(0xFF410002),
+    background = Color(0xFFFBF7F2),
+    onBackground = Color(0xFF1C1714),
+    surface = Color(0xFFFBF7F2),
+    onSurface = Color(0xFF1C1714),
+    surfaceVariant = Color(0xFFEDE4DA),
+    onSurfaceVariant = Color(0xFF665B52),
+    outline = Color(0xFF8C7E73),
+    outlineVariant = Color(0xFFE0D5C9),
+    inverseSurface = Color(0xFF2B2420),
+    inverseOnSurface = Color(0xFFFBF4EE),
+    inversePrimary = Color(0xFFFFB07C),
     surfaceContainerLowest = Color(0xFFFFFFFF),
     surfaceContainerLow = Color(0xFFFFFFFF),
-    surfaceContainer = Color(0xFFEEF0F9),
-    surfaceContainerHigh = Color(0xFFE6E8F4),
-    surfaceContainerHighest = Color(0xFFDDDFEE)
+    surfaceContainer = Color(0xFFF3ECE3),
+    surfaceContainerHigh = Color(0xFFEAE0D3),
+    surfaceContainerHighest = Color(0xFFEDE5DB)
 )
 
+// Velvet Obsidian & Warm Amber Glow (Dark Mode) — Inspired by flagship Pixel Clock
 private val ExpressiveDarkColors = darkColorScheme(
-    primary = Color(0xFFA5B4FC),
-    onPrimary = Color(0xFF1E1B4B),
-    primaryContainer = Color(0xFF312E81),
-    onPrimaryContainer = Color(0xFFE0E7FF),
-    secondary = Color(0xFFC2C6E0),
-    onSecondary = Color(0xFF282B42),
-    secondaryContainer = Color(0xFF2A2D42),
-    onSecondaryContainer = Color(0xFFE4E7F5),
-    tertiary = Color(0xFFD8B4FE),
-    onTertiary = Color(0xFF3B0764),
-    tertiaryContainer = Color(0xFF581C87),
-    onTertiaryContainer = Color(0xFFF3E8FF),
-    error = Color(0xFFFCA5A5),
-    onError = Color(0xFF450A0A),
-    errorContainer = Color(0xFF7F1D1D),
-    onErrorContainer = Color(0xFFFEE2E2),
-    background = Color(0xFF0E0F17),
-    onBackground = Color(0xFFE8EAF6),
-    surface = Color(0xFF0E0F17),
-    onSurface = Color(0xFFE8EAF6),
-    surfaceVariant = Color(0xFF232638),
-    onSurfaceVariant = Color(0xFFA7ACC7),
-    outline = Color(0xFF6B708E),
-    outlineVariant = Color(0xFF2C2F45),
-    surfaceContainerLowest = Color(0xFF090A10),
-    surfaceContainerLow = Color(0xFF161824),
-    surfaceContainer = Color(0xFF1B1E2C),
-    surfaceContainerHigh = Color(0xFF232638),
-    surfaceContainerHighest = Color(0xFF2C3045)
+    primary = Color(0xFFFFB07C),
+    onPrimary = Color(0xFF4E1B00),
+    primaryContainer = Color(0xFF4D2510),
+    onPrimaryContainer = Color(0xFFFFE1CD),
+    secondary = Color(0xFFDFC2AF),
+    onSecondary = Color(0xFF3E2B1E),
+    secondaryContainer = Color(0xFF352B25),
+    onSecondaryContainer = Color(0xFFF5E2D4),
+    tertiary = Color(0xFF7DD4C4),
+    onTertiary = Color(0xFF003730),
+    tertiaryContainer = Color(0xFF103A33),
+    onTertiaryContainer = Color(0xFFB5EFE4),
+    error = Color(0xFFFFB4AB),
+    onError = Color(0xFF690005),
+    errorContainer = Color(0xFF5A1A19),
+    onErrorContainer = Color(0xFFFFDAD6),
+    background = Color(0xFF0F0D0C),
+    onBackground = Color(0xFFF7F0E9),
+    surface = Color(0xFF0F0D0C),
+    onSurface = Color(0xFFF7F0E9),
+    surfaceVariant = Color(0xFF26211E),
+    onSurfaceVariant = Color(0xFFB8ACA2),
+    outline = Color(0xFF7E7168),
+    outlineVariant = Color(0xFF352E2A),
+    inverseSurface = Color(0xFFF3EAE1),
+    inverseOnSurface = Color(0xFF1F1A17),
+    inversePrimary = Color(0xFFC84B11),
+    surfaceContainerLowest = Color(0xFF0A0908),
+    surfaceContainerLow = Color(0xFF1B1816),
+    surfaceContainer = Color(0xFF24201D),
+    surfaceContainerHigh = Color(0xFF2E2925),
+    surfaceContainerHighest = Color(0xFF2A2521)
 )
 
 /**
@@ -106,7 +113,7 @@ private fun expressiveTextStyle(
     letterSpacingSp: Float = 0f
 ): TextStyle = TextStyle(
     fontSize = sizeSp.sp,
-    lineHeight = (sizeSp * 1.34f).sp,
+    lineHeight = (sizeSp * 1.35f).sp,
     fontWeight = weight,
     letterSpacing = letterSpacingSp.sp,
     platformStyle = PlatformTextStyle(includeFontPadding = true),
@@ -120,10 +127,10 @@ private val ExpressiveTypography = Typography(
     displayLarge = expressiveTextStyle(56f, FontWeight.Bold, -1.2f),
     displayMedium = expressiveTextStyle(44f, FontWeight.SemiBold, -0.8f),
     displaySmall = expressiveTextStyle(36f, FontWeight.Bold, -0.5f),
-    headlineLarge = expressiveTextStyle(32f, FontWeight.Bold, -0.4f),
+    headlineLarge = expressiveTextStyle(34f, FontWeight.Bold, -0.5f),
     headlineMedium = expressiveTextStyle(26f, FontWeight.Bold, -0.2f),
     headlineSmall = expressiveTextStyle(22f, FontWeight.SemiBold),
-    titleLarge = expressiveTextStyle(20f, FontWeight.SemiBold),
+    titleLarge = expressiveTextStyle(20f, FontWeight.Bold),
     titleMedium = expressiveTextStyle(16f, FontWeight.SemiBold),
     titleSmall = expressiveTextStyle(14f, FontWeight.SemiBold),
     bodyLarge = expressiveTextStyle(16f, FontWeight.Normal),
@@ -138,17 +145,14 @@ private val ExpressiveShapes = Shapes(
     extraSmall = RoundedCornerShape(8.dp),
     small = RoundedCornerShape(14.dp),
     medium = RoundedCornerShape(20.dp),
-    large = RoundedCornerShape(28.dp),
+    large = RoundedCornerShape(26.dp),
     extraLarge = RoundedCornerShape(32.dp)
 )
 
-/**
- * Smooth Material 3 Expressive scalloped cookie-badge shape (inspired by
- * MaterialShapes.Cookie9Sided) for hero alarm icons and the ringing halo.
- */
+/** Smooth Material 3 Expressive scalloped badge (inspired by MaterialShapes.Cookie9Sided). */
 class ScallopBadgeShape(
     private val lobes: Int = 9,
-    private val depth: Float = 0.085f
+    private val depth: Float = 0.08f
 ) : Shape {
     override fun createOutline(
         size: Size,
@@ -177,13 +181,15 @@ class ScallopBadgeShape(
 @Composable
 fun ExpressiveAlarmTheme(
     darkTheme: Boolean,
-    dynamicColor: Boolean = true,
+    dynamicColor: Boolean = false,
     content: @Composable () -> Unit
 ) {
     val context = LocalContext.current
     val colorScheme = when {
         dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
-            if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
+            runCatching {
+                if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
+            }.getOrElse { if (darkTheme) ExpressiveDarkColors else ExpressiveLightColors }
         }
         darkTheme -> ExpressiveDarkColors
         else -> ExpressiveLightColors

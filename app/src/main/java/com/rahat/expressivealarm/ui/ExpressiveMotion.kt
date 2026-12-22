@@ -12,6 +12,7 @@ import androidx.compose.animation.core.spring
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.PressInteraction
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
@@ -37,44 +38,54 @@ class ExpressiveHaptics(
     enabled: Boolean = true
 ) {
     var enabled: Boolean by mutableStateOf(enabled)
-    private val vibrator: Vibrator? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-        (context.getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as? VibratorManager)?.defaultVibrator
-    } else {
-        @Suppress("DEPRECATION")
-        context.getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
-    }
+    private val vibrator: Vibrator? = runCatching {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            (context.getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as? VibratorManager)?.defaultVibrator
+        } else {
+            @Suppress("DEPRECATION")
+            context.getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
+        }
+    }.getOrNull()
 
     fun tick() {
         if (!enabled) return
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && vibrator?.hasVibrator() == true) {
-            runCatching { vibrator?.vibrate(VibrationEffect.createPredefined(VibrationEffect.EFFECT_TICK)) }
-        } else {
-            view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+        runCatching {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && vibrator?.hasVibrator() == true) {
+                vibrator?.vibrate(VibrationEffect.createPredefined(VibrationEffect.EFFECT_TICK))
+            } else {
+                view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+            }
         }
     }
 
     fun impactMedium() {
         if (!enabled) return
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && vibrator?.hasVibrator() == true) {
-            runCatching { vibrator?.vibrate(VibrationEffect.createPredefined(VibrationEffect.EFFECT_CLICK)) }
-        } else {
-            view.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
+        runCatching {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && vibrator?.hasVibrator() == true) {
+                vibrator?.vibrate(VibrationEffect.createPredefined(VibrationEffect.EFFECT_CLICK))
+            } else {
+                view.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
+            }
         }
     }
 
     fun confirm() {
         if (!enabled) return
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && vibrator?.hasVibrator() == true) {
-            runCatching { vibrator?.vibrate(VibrationEffect.createPredefined(VibrationEffect.EFFECT_HEAVY_CLICK)) }
-        } else {
-            view.performHapticFeedback(HapticFeedbackConstants.CONFIRM)
+        runCatching {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && vibrator?.hasVibrator() == true) {
+                vibrator?.vibrate(VibrationEffect.createPredefined(VibrationEffect.EFFECT_HEAVY_CLICK))
+            } else {
+                view.performHapticFeedback(HapticFeedbackConstants.CONFIRM)
+            }
         }
     }
 }
 
-val LocalExpressiveHaptics = staticCompositionLocalOf<ExpressiveHaptics> {
-    error("ExpressiveHaptics not provided")
-}
+/**
+ * Nullable default prevents crashes inside ModalBottomSheet, Dialogs, Popups,
+ * or Compose previews when a CompositionLocal isn't explicitly bridged.
+ */
+val LocalExpressiveHaptics = staticCompositionLocalOf<ExpressiveHaptics?> { null }
 
 @Composable
 fun rememberExpressiveHaptics(enabled: Boolean = true): ExpressiveHaptics {
@@ -85,9 +96,16 @@ fun rememberExpressiveHaptics(enabled: Boolean = true): ExpressiveHaptics {
     }
 }
 
+/**
+ * Buttery, tactile Material 3 Expressive press response:
+ * - Instant damped scale-down on press (0.965f) with crisp spring settle on release
+ * - Includes bounded Material ripple when clickable so taps feel responsive & natural
+ * - Never causes jittery wobble or gesture conflicts
+ */
 fun Modifier.expressivePressScale(
-    pressedScale: Float = 0.96f,
+    pressedScale: Float = 0.965f,
     enabled: Boolean = true,
+    showRipple: Boolean = true,
     interactionSource: MutableInteractionSource? = null,
     onClick: (() -> Unit)? = null
 ): Modifier = composed {
@@ -117,9 +135,9 @@ fun Modifier.expressivePressScale(
         scale.animateTo(
             targetValue = target,
             animationSpec = if (isPressed) {
-                spring(dampingRatio = 0.72f, stiffness = 750f)
+                spring(dampingRatio = 0.88f, stiffness = 950f)
             } else {
-                spring(dampingRatio = 0.58f, stiffness = 460f)
+                spring(dampingRatio = 0.72f, stiffness = 500f)
             }
         )
     }
@@ -127,17 +145,19 @@ fun Modifier.expressivePressScale(
     val clickMod = if (onClick != null) {
         Modifier.clickable(
             interactionSource = resolvedSource,
-            indication = null,
+            indication = if (showRipple) ripple(bounded = true) else null,
             enabled = enabled,
             onClick = onClick
         )
     } else Modifier
 
-    this.then(clickMod).graphicsLayer {
-        if (size.width <= 0f || size.height <= 0f) return@graphicsLayer
-        scaleX = scale.value
-        scaleY = scale.value
-    }
+    this
+        .graphicsLayer {
+            if (size.width <= 0f || size.height <= 0f) return@graphicsLayer
+            scaleX = scale.value
+            scaleY = scale.value
+        }
+        .then(clickMod)
 }
 
 // ---------------------------------------------------------------------------

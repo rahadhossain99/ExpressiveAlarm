@@ -2,6 +2,7 @@ package com.rahat.expressivealarm.ui
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -11,6 +12,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -23,7 +25,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -66,7 +67,7 @@ private val DAY_CHIPS = listOf(
     Calendar.FRIDAY to "শুক্র"
 )
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AddEditAlarmSheet(
     editingAlarm: AlarmItem?,
@@ -76,7 +77,6 @@ fun AddEditAlarmSheet(
     onDelete: ((AlarmItem) -> Unit)? = null
 ) {
     val cs = MaterialTheme.colorScheme
-    val motion = MaterialTheme.motionScheme
     val haptics = LocalExpressiveHaptics.current
     val context = LocalContext.current
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
@@ -105,10 +105,10 @@ fun AddEditAlarmSheet(
         other.enabled && other.id != editingAlarm?.id &&
             other.hour24 == currentHour24 && other.minute == safeMinute
     }
-    val volumeIsZero = remember { AlarmVolume.isAlarmVolumeZero(context) }
+    val volumeIsZero = remember { runCatching { AlarmVolume.isAlarmVolumeZero(context) }.getOrDefault(false) }
 
     fun saveAndClose() {
-        haptics.confirm()
+        haptics?.confirm()
         val keepSkip = editingAlarm?.skipNextTriggerMillis?.takeIf { skip ->
             skip > System.currentTimeMillis() &&
                 editingAlarm.hour24 == currentHour24 &&
@@ -147,28 +147,23 @@ fun AddEditAlarmSheet(
             modifier = Modifier
                 .fillMaxWidth()
                 .navigationBarsPadding()
+                .imePadding()
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 20.dp)
                 .padding(bottom = 24.dp)
         ) {
-            // Header: Cancel | Title | Save
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 TextButton(onClick = onDismiss) {
-                    Text(
-                        text = "বাতিল",
-                        color = cs.onSurfaceVariant,
-                        fontSize = 15.sp,
-                        fontWeight = FontWeight.Medium
-                    )
+                    Text("বাতিল", color = cs.onSurfaceVariant, fontSize = 15.sp, fontWeight = FontWeight.Medium)
                 }
                 Text(
                     text = if (editingAlarm == null) "নতুন অ্যালার্ম" else "অ্যালার্ম এডিট",
                     color = cs.onSurface,
                     fontSize = 17.sp,
-                    fontWeight = FontWeight.SemiBold,
+                    fontWeight = FontWeight.Bold,
                     textAlign = TextAlign.Center,
                     modifier = Modifier.weight(1f)
                 )
@@ -186,7 +181,6 @@ fun AddEditAlarmSheet(
 
             Spacer(Modifier.height(16.dp))
 
-            // Wheel Time Picker
             ExpressiveWheelTimePicker(
                 initialHour12 = safeHour12,
                 initialMinute = safeMinute,
@@ -211,7 +205,6 @@ fun AddEditAlarmSheet(
 
             Spacer(Modifier.height(18.dp))
 
-            // Enabled + Label Card
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -277,7 +270,6 @@ fun AddEditAlarmSheet(
                 modifier = Modifier.padding(start = 6.dp, bottom = 8.dp)
             )
 
-            // Single-row morphing weekday ButtonGroup
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -291,17 +283,17 @@ fun AddEditAlarmSheet(
                     val selected = dayConst in repeatDays
                     val bg by animateColorAsState(
                         targetValue = if (selected) cs.primary else cs.surfaceContainerHigh,
-                        animationSpec = motion.fastEffectsSpec(),
+                        animationSpec = spring(dampingRatio = 1f, stiffness = 500f),
                         label = "dayBg"
                     )
                     val fg by animateColorAsState(
                         targetValue = if (selected) cs.onPrimary else cs.onSurfaceVariant,
-                        animationSpec = motion.fastEffectsSpec(),
+                        animationSpec = spring(dampingRatio = 1f, stiffness = 500f),
                         label = "dayFg"
                     )
                     val corner by animateDpAsState(
-                        targetValue = if (selected) 21.dp else 12.dp,
-                        animationSpec = motion.fastSpatialSpec(),
+                        targetValue = if (selected) 21.dp else 11.dp,
+                        animationSpec = spring(dampingRatio = 0.72f, stiffness = 480f),
                         label = "dayCorner"
                     )
                     Box(
@@ -311,9 +303,9 @@ fun AddEditAlarmSheet(
                             .clip(RoundedCornerShape(corner))
                             .background(bg)
                             .expressivePressScale(
-                                pressedScale = 0.90f,
+                                pressedScale = 0.91f,
                                 onClick = {
-                                    haptics.tick()
+                                    haptics?.tick()
                                     repeatDays = if (selected) repeatDays - dayConst else repeatDays + dayConst
                                 }
                             )
@@ -355,9 +347,9 @@ fun AddEditAlarmSheet(
                         .fillMaxWidth()
                         .heightIn(min = 52.dp)
                         .clip(RoundedCornerShape(24.dp))
-                        .background(cs.errorContainer.copy(alpha = 0.55f))
+                        .background(cs.errorContainer.copy(alpha = 0.6f))
                         .expressivePressScale(onClick = {
-                            haptics.impactMedium()
+                            haptics?.impactMedium()
                             onDelete(editingAlarm)
                         })
                         .semantics(mergeDescendants = true) {

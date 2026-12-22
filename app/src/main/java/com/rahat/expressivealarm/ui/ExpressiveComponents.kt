@@ -16,6 +16,7 @@ import androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -25,6 +26,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -32,7 +34,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -40,6 +41,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -79,10 +81,9 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlin.math.abs
 
 /**
- * Clean Material 3 Expressive floating navigation toolbar pill paired with a
- * spring-animated active indicator capsule and crisp filled/outlined icons.
+ * Fixed-width Material 3 Expressive Floating Navigation Bar with a smooth
+ * spring-animated sliding active pill (never jumps width on tab switch!).
  */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun ExpressiveFloatingNavBar(
     selectedTab: AlarmTab,
@@ -90,100 +91,101 @@ fun ExpressiveFloatingNavBar(
     modifier: Modifier = Modifier
 ) {
     val cs = MaterialTheme.colorScheme
-    val motion = MaterialTheme.motionScheme
     val haptics = LocalExpressiveHaptics.current
     val tabs = AlarmTab.entries
+    val selectedIndex = tabs.indexOf(selectedTab).coerceAtLeast(0)
 
     Surface(
-        modifier = modifier
-            .height(64.dp),
+        modifier = modifier.height(64.dp),
         shape = CircleShape,
         color = cs.surfaceContainerHighest,
-        shadowElevation = 8.dp,
-        tonalElevation = 4.dp
+        shadowElevation = 10.dp,
+        tonalElevation = 2.dp
     ) {
-        Row(
+        BoxWithConstraints(
             modifier = Modifier
-                .padding(horizontal = 6.dp, vertical = 6.dp)
-                .fillMaxHeight(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                .fillMaxSize()
+                .padding(5.dp)
         ) {
-            tabs.forEach { tab ->
-                val isSelected = tab == selectedTab
-                val bgColor by animateColorAsState(
-                    targetValue = if (isSelected) cs.primaryContainer else Color.Transparent,
-                    animationSpec = motion.fastEffectsSpec(),
-                    label = "navPillBg"
-                )
-                val fgColor by animateColorAsState(
-                    targetValue = if (isSelected) cs.onPrimaryContainer else cs.onSurfaceVariant,
-                    animationSpec = motion.fastEffectsSpec(),
-                    label = "navPillFg"
-                )
-                val iconScale by animateFloatAsState(
-                    targetValue = if (isSelected) 1.08f else 1f,
-                    animationSpec = motion.fastSpatialSpec(),
-                    label = "navIconScale"
-                )
-                val icon = when (tab) {
-                    AlarmTab.ALARMS -> if (isSelected) ExpressiveIcons.AlarmFilled else ExpressiveIcons.Alarm
-                    AlarmTab.SOUNDS -> if (isSelected) ExpressiveIcons.MusicNoteFilled else ExpressiveIcons.MusicNote
-                    AlarmTab.SETTINGS -> ExpressiveIcons.Settings
-                }
+            val tabWidth = maxWidth / tabs.size
+            val indicatorOffset by animateDpAsState(
+                targetValue = tabWidth * selectedIndex,
+                animationSpec = spring(dampingRatio = 0.78f, stiffness = 420f),
+                label = "navIndicatorX"
+            )
 
-                Box(
-                    modifier = Modifier
-                        .fillMaxHeight()
-                        .clip(CircleShape)
-                        .background(bgColor)
-                        .expressivePressScale(
-                            pressedScale = 0.94f,
-                            onClick = {
-                                if (!isSelected) {
-                                    haptics.tick()
-                                    onSelectTab(tab)
+            // Smooth sliding active capsule
+            Box(
+                modifier = Modifier
+                    .offset(x = indicatorOffset)
+                    .width(tabWidth)
+                    .fillMaxHeight()
+                    .clip(CircleShape)
+                    .background(cs.primaryContainer)
+            )
+
+            Row(modifier = Modifier.fillMaxSize()) {
+                tabs.forEach { tab ->
+                    val isSelected = tab == selectedTab
+                    val fgColor by animateColorAsState(
+                        targetValue = if (isSelected) cs.onPrimaryContainer else cs.onSurfaceVariant,
+                        animationSpec = spring(dampingRatio = 1f, stiffness = 600f),
+                        label = "navFg"
+                    )
+                    val iconScale by animateFloatAsState(
+                        targetValue = if (isSelected) 1.06f else 1f,
+                        animationSpec = spring(dampingRatio = 0.72f, stiffness = 500f),
+                        label = "navIconScale"
+                    )
+                    val icon = when (tab) {
+                        AlarmTab.ALARMS -> if (isSelected) ExpressiveIcons.AlarmFilled else ExpressiveIcons.Alarm
+                        AlarmTab.SOUNDS -> if (isSelected) ExpressiveIcons.MusicNoteFilled else ExpressiveIcons.MusicNote
+                        AlarmTab.SETTINGS -> ExpressiveIcons.Settings
+                    }
+
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxHeight()
+                            .clip(CircleShape)
+                            .expressivePressScale(
+                                pressedScale = 0.93f,
+                                showRipple = false,
+                                onClick = {
+                                    if (!isSelected) {
+                                        haptics?.tick()
+                                        onSelectTab(tab)
+                                    }
                                 }
-                            }
-                        )
-                        .semantics(mergeDescendants = true) {
-                            role = Role.Tab
-                            selected = isSelected
-                            contentDescription = tab.labelBn
-                        }
-                        .padding(horizontal = if (isSelected) 18.dp else 16.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(7.dp)
+                            )
+                            .semantics(mergeDescendants = true) {
+                                role = Role.Tab
+                                selected = isSelected
+                                contentDescription = tab.labelBn
+                            },
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically)
                     ) {
                         Icon(
                             imageVector = icon,
                             contentDescription = null,
                             tint = fgColor,
                             modifier = Modifier
-                                .size(22.dp)
+                                .size(21.dp)
                                 .graphicsLayer {
                                     scaleX = iconScale
                                     scaleY = iconScale
                                 }
                         )
-                        AnimatedVisibility(
-                            visible = isSelected,
-                            enter = fadeIn(motion.fastEffectsSpec()),
-                            exit = fadeOut(motion.fastEffectsSpec())
-                        ) {
-                            Text(
-                                text = tab.labelBn,
-                                color = fgColor,
-                                fontSize = 13.5.sp,
-                                lineHeight = 18.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                maxLines = 1,
-                                softWrap = false
-                            )
-                        }
+                        Text(
+                            text = tab.labelBn,
+                            color = fgColor,
+                            fontSize = 11.sp,
+                            lineHeight = 14.sp,
+                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                            maxLines = 1,
+                            softWrap = false
+                        )
                     }
                 }
             }
@@ -191,9 +193,7 @@ fun ExpressiveFloatingNavBar(
     }
 }
 
-/**
- * Clean Material 3 Expressive Switch with spring-animated check/close thumb icon.
- */
+/** Smooth Material 3 Switch with check/close thumb icon and crisp haptics. */
 @Composable
 fun ExpressiveSwitch(
     checked: Boolean,
@@ -207,7 +207,7 @@ fun ExpressiveSwitch(
     Switch(
         checked = checked,
         onCheckedChange = {
-            haptics.tick()
+            haptics?.tick()
             onCheckedChange(it)
         },
         modifier = modifier.semantics {
@@ -225,18 +225,18 @@ fun ExpressiveSwitch(
             checkedTrackColor = cs.primary,
             checkedIconColor = cs.primary,
             uncheckedThumbColor = cs.outline,
-            uncheckedTrackColor = cs.surfaceContainerHighest,
-            uncheckedBorderColor = cs.outline.copy(alpha = 0.5f),
-            uncheckedIconColor = cs.surfaceContainerHighest
+            uncheckedTrackColor = cs.surfaceContainerHigh,
+            uncheckedBorderColor = cs.outline.copy(alpha = 0.45f),
+            uncheckedIconColor = cs.surfaceContainerHigh
         )
     )
 }
 
 /**
- * Expressive tonal alarm card with spring morphing corner radius, crisp tabular
- * clock readout, single quiet subtitle, and long-press expandable action strip.
+ * Editorial Material 3 Expressive alarm card with active left accent bar,
+ * crisp tabular time, tactile ripple, and smooth expandable action strip.
  */
-@OptIn(ExperimentalFoundationApi::class, ExperimentalMaterial3ExpressiveApi::class)
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun ExpressiveAlarmCard(
     alarm: AlarmItem,
@@ -250,7 +250,6 @@ fun ExpressiveAlarmCard(
     modifier: Modifier = Modifier
 ) {
     val cs = MaterialTheme.colorScheme
-    val motion = MaterialTheme.motionScheme
     val haptics = LocalExpressiveHaptics.current
     var showActions by remember(alarm.id) { mutableStateOf(false) }
     val interactionSource = remember { MutableInteractionSource() }
@@ -261,50 +260,59 @@ fun ExpressiveAlarmCard(
 
     val containerColor by animateColorAsState(
         targetValue = when {
-            skipActive -> cs.tertiaryContainer.copy(alpha = 0.72f)
+            skipActive -> cs.tertiaryContainer.copy(alpha = 0.78f)
             alarm.enabled -> cs.surfaceContainerLow
-            else -> cs.surfaceContainer.copy(alpha = 0.65f)
+            else -> cs.surfaceContainer.copy(alpha = 0.62f)
         },
-        animationSpec = motion.defaultEffectsSpec(),
-        label = "alarmCardBg"
-    )
-    val cornerRadius by animateDpAsState(
-        targetValue = if (showActions) 24.dp else 28.dp,
-        animationSpec = motion.fastSpatialSpec(),
-        label = "alarmCardRadius"
+        animationSpec = spring(dampingRatio = 1f, stiffness = 450f),
+        label = "cardBg"
     )
     val timeColor by animateColorAsState(
-        targetValue = if (alarm.enabled) cs.onSurface else cs.onSurfaceVariant.copy(alpha = 0.6f),
-        animationSpec = motion.defaultEffectsSpec(),
-        label = "alarmTimeColor"
+        targetValue = if (alarm.enabled) cs.onSurface else cs.onSurfaceVariant.copy(alpha = 0.56f),
+        animationSpec = spring(dampingRatio = 1f, stiffness = 450f),
+        label = "timeCol"
+    )
+    val accentBarHeight by animateDpAsState(
+        targetValue = if (alarm.enabled) 42.dp else 0.dp,
+        animationSpec = spring(dampingRatio = 0.76f, stiffness = 480f),
+        label = "accentBarH"
     )
 
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(cornerRadius))
+            .clip(RoundedCornerShape(26.dp))
             .background(containerColor)
             .combinedClickable(
                 interactionSource = interactionSource,
-                indication = null,
+                indication = ripple(bounded = true),
                 onClickLabel = "অ্যালার্ম সম্পাদনা করুন",
                 onLongClickLabel = "টেস্ট, বাদ দিন ও মোছার অপশন দেখান",
                 onLongClick = {
-                    haptics.impactMedium()
+                    haptics?.impactMedium()
                     showActions = !showActions
                 },
                 onClick = {
                     if (showActions) showActions = false else onClick()
                 }
             )
-            .expressivePressScale(pressedScale = 0.98f, interactionSource = interactionSource)
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 20.dp, vertical = 16.dp),
+                .padding(start = 12.dp, end = 18.dp, top = 16.dp, bottom = 16.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
+            // Subtle active vertical accent indicator
+            Box(
+                modifier = Modifier
+                    .width(4.dp)
+                    .height(accentBarHeight)
+                    .clip(CircleShape)
+                    .background(if (skipActive) cs.tertiary else cs.primary)
+            )
+            Spacer(Modifier.width(12.dp))
+
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = buildAnnotatedString {
@@ -312,8 +320,8 @@ fun ExpressiveAlarmCard(
                         append(" ")
                         withStyle(
                             SpanStyle(
-                                color = timeColor.copy(alpha = 0.72f),
-                                fontSize = 17.sp,
+                                color = timeColor.copy(alpha = 0.68f),
+                                fontSize = 16.sp,
                                 fontWeight = FontWeight.Medium,
                                 letterSpacing = 0.sp
                             )
@@ -321,10 +329,10 @@ fun ExpressiveAlarmCard(
                     },
                     style = TextStyle(
                         color = timeColor,
-                        fontSize = 44.sp,
-                        lineHeight = 54.sp,
+                        fontSize = 46.sp,
+                        lineHeight = 56.sp,
                         fontWeight = FontWeight.Medium,
-                        letterSpacing = (-1.1).sp,
+                        letterSpacing = (-1.2).sp,
                         fontFeatureSettings = "tnum",
                         platformStyle = PlatformTextStyle(includeFontPadding = false)
                     ),
@@ -387,14 +395,14 @@ fun ExpressiveAlarmCard(
 
         AnimatedVisibility(
             visible = showActions,
-            enter = expandVertically(motion.fastSpatialSpec()) + fadeIn(motion.fastEffectsSpec()),
-            exit = shrinkVertically(motion.fastSpatialSpec()) + fadeOut(motion.fastEffectsSpec())
+            enter = expandVertically(spring(dampingRatio = 0.80f, stiffness = 460f)) + fadeIn(),
+            exit = shrinkVertically(spring(dampingRatio = 0.86f, stiffness = 500f)) + fadeOut()
         ) {
             Column {
                 HorizontalDivider(
                     color = cs.outlineVariant.copy(alpha = 0.55f),
                     thickness = 0.5.dp,
-                    modifier = Modifier.padding(horizontal = 20.dp)
+                    modifier = Modifier.padding(horizontal = 18.dp)
                 )
                 Row(
                     modifier = Modifier
@@ -410,14 +418,14 @@ fun ExpressiveAlarmCard(
                         modifier = Modifier.weight(1f),
                         onClick = {
                             showActions = false
-                            haptics.impactMedium()
+                            haptics?.impactMedium()
                             onTest()
                         }
                     )
                     if (alarm.enabled && alarm.repeatDays.isNotEmpty() && !skipActive) {
                         ActionStripButton(
                             label = "বাদ দিন",
-                            color = cs.onSurfaceVariant,
+                            color = cs.tertiary,
                             modifier = Modifier.weight(1f),
                             onClick = {
                                 showActions = false
@@ -427,7 +435,7 @@ fun ExpressiveAlarmCard(
                     }
                     ActionStripButton(
                         label = "এডিট",
-                        color = cs.onSurfaceVariant,
+                        color = cs.onSurface,
                         modifier = Modifier.weight(1f),
                         onClick = {
                             showActions = false
@@ -441,7 +449,7 @@ fun ExpressiveAlarmCard(
                         modifier = Modifier.weight(1f),
                         onClick = {
                             showActions = false
-                            haptics.impactMedium()
+                            haptics?.impactMedium()
                             onDelete()
                         }
                     )
@@ -475,7 +483,7 @@ private fun ActionStripButton(
             horizontalArrangement = Arrangement.spacedBy(4.dp)
         ) {
             if (icon != null) {
-                Icon(icon, contentDescription = null, tint = color, modifier = Modifier.size(14.dp))
+                Icon(icon, contentDescription = null, tint = color, modifier = Modifier.size(13.dp))
             }
             Text(
                 text = label,
@@ -490,10 +498,7 @@ private fun ActionStripButton(
     }
 }
 
-/**
- * Silky snap-scrolling Material 3 Expressive wheel time picker with soft tonal
- * selection lens and lightweight vertical fade masks.
- */
+/** Silky snap-scrolling wheel time picker with soft warm selection lens & fade masks. */
 @Composable
 fun ExpressiveWheelTimePicker(
     initialHour12: Int,
@@ -519,14 +524,13 @@ fun ExpressiveWheelTimePicker(
             .background(cs.surfaceContainerLow),
         contentAlignment = Alignment.Center
     ) {
-        // Soft expressive selection pill across center row
         Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 14.dp)
                 .height(rowHeight - 2.dp)
                 .clip(RoundedCornerShape(14.dp))
-                .background(cs.primaryContainer.copy(alpha = 0.65f))
+                .background(cs.primaryContainer.copy(alpha = 0.72f))
         )
 
         Row(
@@ -588,7 +592,6 @@ fun ExpressiveWheelTimePicker(
             )
         }
 
-        // Top and bottom soft fade masks
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -639,7 +642,7 @@ private fun WheelColumn(
     val listState = rememberLazyListState(initialFirstVisibleItemIndex = startIdx)
     val flingBehavior = rememberSnapFlingBehavior(lazyListState = listState)
     val currentOnSelected by rememberUpdatedState(onIndexSelected)
-    val rowHeightPx = with(density) { rowHeight.toPx() }.coerceAtLeast(1f)
+    val rowHeightPx = with(density) { rowHeight.toPx() }.takeIf { it.isFinite() && it > 0f } ?: 1f
 
     LaunchedEffect(listState, count) {
         var lastEmitted = safeInit
@@ -656,7 +659,7 @@ private fun WheelColumn(
             .collect { selected ->
                 if (selected != null && selected in 0 until count && selected != lastEmitted) {
                     lastEmitted = selected
-                    haptics.tick()
+                    haptics?.tick()
                     currentOnSelected(selected)
                 }
             }
@@ -681,7 +684,8 @@ private fun WheelColumn(
                         if (itemInfo != null) {
                             val center = (info.viewportStartOffset + info.viewportEndOffset) / 2f
                             val itemCenter = itemInfo.offset + itemInfo.size / 2f
-                            val norm = ((itemCenter - center) / (rowHeightPx * 2.1f)).coerceIn(-1f, 1f)
+                            val norm = ((itemCenter - center) / (rowHeightPx * 2.1f))
+                                .takeIf { it.isFinite() }?.coerceIn(-1f, 1f) ?: 0f
                             val a = abs(norm)
                             scaleY = lerp(1f, 0.86f, a)
                             scaleX = lerp(1f, 0.92f, a)

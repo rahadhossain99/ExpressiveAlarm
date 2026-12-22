@@ -121,12 +121,18 @@ class MainActivity : ComponentActivity() {
         setContent {
             val context = LocalContext.current
             val prefs = remember { context.getSharedPreferences("expressive_ui", Context.MODE_PRIVATE) }
-            var dynamicColor by remember { mutableStateOf(prefs.getBoolean("dynamic_color", true)) }
-            var settings by remember { mutableStateOf(AlarmStore.loadSettings(context)) }
-            val alarms = remember {
-                mutableStateListOf<AlarmItem>().apply { addAll(AlarmStore.loadAlarms(context)) }
+            var dynamicColor by remember { mutableStateOf(prefs.getBoolean("dynamic_color", false)) }
+            var settings by remember {
+                mutableStateOf(runCatching { AlarmStore.loadSettings(context) }.getOrDefault(AlarmSettings()))
             }
-            val tones = remember { TonePreviewPlayer.loadAllTones(context) }
+            val alarms = remember {
+                mutableStateListOf<AlarmItem>().apply {
+                    addAll(runCatching { AlarmStore.loadAlarms(context) }.getOrDefault(emptyList()))
+                }
+            }
+            val tones = remember {
+                runCatching { TonePreviewPlayer.loadAllTones(context) }.getOrDefault(emptyList())
+            }
             val uiScope = rememberCoroutineScope()
 
             var feedbackMessage by remember { mutableStateOf<String?>(null) }
@@ -438,7 +444,8 @@ class MainActivity : ComponentActivity() {
                                         playingUri = null
                                     }
                                     selectedTab = tab
-                                }
+                                },
+                                modifier = Modifier.weight(1f)
                             )
                             AnimatedVisibility(
                                 visible = selectedTab == AlarmTab.ALARMS,

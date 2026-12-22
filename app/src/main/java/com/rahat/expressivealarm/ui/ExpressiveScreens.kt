@@ -4,9 +4,11 @@ import android.os.Build
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -14,29 +16,33 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -52,6 +58,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.Role
@@ -69,7 +76,7 @@ import com.rahat.expressivealarm.engine.ToneCategory
 import com.rahat.expressivealarm.theme.ScallopBadgeShape
 import kotlinx.coroutines.delay
 
-@OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3ExpressiveApi::class)
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun AlarmsScreen(
     alarms: List<AlarmItem>,
@@ -89,8 +96,7 @@ fun AlarmsScreen(
     onQuickAddPreset: (hour24: Int, minute: Int, label: String) -> Unit
 ) {
     val cs = MaterialTheme.colorScheme
-    val motion = MaterialTheme.motionScheme
-    val badgeShape = remember { ScallopBadgeShape(lobes = 9, depth = 0.085f) }
+    val badgeShape = remember { ScallopBadgeShape(lobes = 9, depth = 0.08f) }
 
     var nowMillis by remember { mutableLongStateOf(System.currentTimeMillis()) }
     LaunchedEffect(Unit) {
@@ -109,32 +115,64 @@ fun AlarmsScreen(
             .fillMaxSize()
             .background(cs.background)
             .statusBarsPadding(),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 124.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 128.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        item(key = "title") {
-            Text(
-                text = "অ্যালার্ম",
-                style = MaterialTheme.typography.headlineLarge,
-                color = cs.onBackground,
-                modifier = Modifier.padding(start = 4.dp, bottom = 4.dp)
-            )
+        // Editorial header: bold title + warm date chip
+        item(key = "header") {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 4.dp, vertical = 2.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text(
+                    text = "অ্যালার্ম",
+                    style = MaterialTheme.typography.headlineLarge,
+                    color = cs.onBackground
+                )
+                Surface(
+                    shape = CircleShape,
+                    color = cs.surfaceContainer
+                ) {
+                    Text(
+                        text = formatBengaliDateBn(nowMillis),
+                        color = cs.onSurfaceVariant,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                    )
+                }
+            }
         }
 
-        // Expressive Hero Next-Alarm Card with ScallopBadgeShape icon
+        // Warm gradient Hero Next-Alarm Card
         item(key = "hero_next_alarm") {
+            val heroBrush = if (nextTrigger != null) {
+                Brush.linearGradient(
+                    listOf(
+                        cs.primaryContainer,
+                        cs.secondaryContainer
+                    )
+                )
+            } else {
+                Brush.linearGradient(
+                    listOf(cs.surfaceContainer, cs.surfaceContainerHigh)
+                )
+            }
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(28.dp))
-                    .background(if (nextTrigger != null) cs.primaryContainer else cs.surfaceContainerHigh)
-                    .padding(horizontal = 20.dp, vertical = 18.dp),
+                    .background(heroBrush)
+                    .padding(horizontal = 20.dp, vertical = 20.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(16.dp)
             ) {
                 Box(
                     modifier = Modifier
-                        .size(54.dp)
+                        .size(56.dp)
                         .clip(badgeShape)
                         .background(if (nextTrigger != null) cs.primary else cs.outline.copy(alpha = 0.25f)),
                     contentAlignment = Alignment.Center
@@ -150,8 +188,8 @@ fun AlarmsScreen(
                     AnimatedContent(
                         targetState = countdownHeadline,
                         transitionSpec = {
-                            (slideInVertically(motion.fastSpatialSpec()) { 16 } + fadeIn(motion.fastEffectsSpec())) togetherWith
-                                (slideOutVertically(motion.fastSpatialSpec()) { -16 } + fadeOut(motion.fastEffectsSpec()))
+                            (slideInVertically(spring(dampingRatio = 0.8f, stiffness = 420f)) { 14 } + fadeIn()) togetherWith
+                                (slideOutVertically(spring(dampingRatio = 0.85f, stiffness = 420f)) { -14 } + fadeOut())
                         },
                         label = "heroCountdown"
                     ) { text ->
@@ -163,7 +201,7 @@ fun AlarmsScreen(
                             overflow = TextOverflow.Ellipsis
                         )
                     }
-                    Spacer(Modifier.height(2.dp))
+                    Spacer(Modifier.height(3.dp))
                     Text(
                         text = countdownSub,
                         style = MaterialTheme.typography.bodyMedium,
@@ -175,14 +213,13 @@ fun AlarmsScreen(
             }
         }
 
-        // Permission banner (only shown when needed)
         if (!canScheduleExact || !notificationsGranted || !canUseFullScreenIntent) {
             item(key = "permission_banner") {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(24.dp))
-                        .background(cs.errorContainer.copy(alpha = 0.7f))
+                        .background(cs.errorContainer.copy(alpha = 0.72f))
                         .padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
@@ -210,18 +247,18 @@ fun AlarmsScreen(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(vertical = 28.dp),
+                        .padding(vertical = 30.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     Box(
                         modifier = Modifier
-                            .size(72.dp)
+                            .size(76.dp)
                             .clip(badgeShape)
-                            .background(cs.surfaceContainerHigh),
+                            .background(cs.primaryContainer),
                         contentAlignment = Alignment.Center
                     ) {
-                        Icon(ExpressiveIcons.Alarm, contentDescription = null, tint = cs.primary, modifier = Modifier.size(32.dp))
+                        Icon(ExpressiveIcons.Alarm, contentDescription = null, tint = cs.primary, modifier = Modifier.size(34.dp))
                     }
                     Text("এখনো কোনো অ্যালার্ম নেই", style = MaterialTheme.typography.titleMedium, color = cs.onSurface)
                     Text(
@@ -229,7 +266,7 @@ fun AlarmsScreen(
                         style = MaterialTheme.typography.bodyMedium,
                         color = cs.onSurfaceVariant
                     )
-                    Spacer(Modifier.height(4.dp))
+                    Spacer(Modifier.height(6.dp))
                     Button(
                         onClick = onAddAlarm,
                         shape = CircleShape,
@@ -254,8 +291,8 @@ fun AlarmsScreen(
                 onUndoSkip = { onUndoSkip(alarm) },
                 onTest = { onTestRingNow(alarm) },
                 modifier = Modifier.animateItem(
-                    fadeInSpec = tween(220),
-                    placementSpec = motion.defaultSpatialSpec(),
+                    fadeInSpec = tween(200),
+                    placementSpec = spring(dampingRatio = 0.80f, stiffness = 420f),
                     fadeOutSpec = tween(140)
                 )
             )
@@ -266,7 +303,7 @@ fun AlarmsScreen(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(top = 6.dp)
+                        .padding(top = 4.dp)
                         .clip(RoundedCornerShape(24.dp))
                         .background(cs.surfaceContainerLow)
                         .padding(16.dp),
@@ -305,7 +342,7 @@ private fun PermissionRow(text: String, action: String, onClick: () -> Unit) {
         Surface(
             shape = CircleShape,
             color = cs.surfaceContainerLowest,
-            modifier = Modifier.expressivePressScale(onClick = onClick)
+            modifier = Modifier.clip(CircleShape).expressivePressScale(onClick = onClick)
         ) {
             Text(
                 text = action,
@@ -324,7 +361,7 @@ private fun PresetChip(label: String, onClick: () -> Unit) {
     Surface(
         shape = CircleShape,
         color = cs.secondaryContainer,
-        modifier = Modifier.expressivePressScale(onClick = onClick)
+        modifier = Modifier.clip(CircleShape).expressivePressScale(onClick = onClick)
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 14.dp, vertical = 9.dp),
@@ -337,7 +374,6 @@ private fun PresetChip(label: String, onClick: () -> Unit) {
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun SoundsScreen(
     tones: List<ToneOption>,
@@ -346,8 +382,7 @@ fun SoundsScreen(
     onSelectAndTogglePlay: (ToneOption) -> Unit
 ) {
     val cs = MaterialTheme.colorScheme
-    val motion = MaterialTheme.motionScheme
-    val badgeShape = remember { ScallopBadgeShape(lobes = 9, depth = 0.085f) }
+    val badgeShape = remember { ScallopBadgeShape(lobes = 9, depth = 0.08f) }
     var selectedCategory by remember { mutableStateOf(ToneCategory.ALL) }
 
     val activeTone = remember(tones, selectedUri) {
@@ -366,7 +401,7 @@ fun SoundsScreen(
             .fillMaxSize()
             .background(cs.background)
             .statusBarsPadding(),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 124.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 128.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         item(key = "sounds_title") {
@@ -385,7 +420,7 @@ fun SoundsScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(28.dp))
-                        .background(cs.primaryContainer)
+                        .background(Brush.linearGradient(listOf(cs.primaryContainer, cs.secondaryContainer)))
                         .expressivePressScale(onClick = { onSelectAndTogglePlay(activeTone) })
                         .padding(18.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -407,7 +442,7 @@ fun SoundsScreen(
                     Column(modifier = Modifier.weight(1f)) {
                         Text("বর্তমান টোন", fontSize = 12.sp, color = cs.onPrimaryContainer.copy(alpha = 0.72f), fontWeight = FontWeight.SemiBold)
                         Text(activeTone.title, style = MaterialTheme.typography.titleMedium, color = cs.onPrimaryContainer, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text("${activeTone.category.labelBn} · ${activeTone.durationLabel}", fontSize = 12.5.sp, color = cs.onPrimaryContainer.copy(alpha = 0.7f))
+                        Text("${activeTone.category.labelBn} · ${activeTone.durationLabel}", fontSize = 12.5.sp, color = cs.onPrimaryContainer.copy(alpha = 0.72f))
                     }
                     Surface(
                         shape = CircleShape,
@@ -436,22 +471,25 @@ fun SoundsScreen(
             }
         }
 
+        // Single-row horizontal scrollable category chips
         item(key = "categories") {
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier.padding(vertical = 4.dp)
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState())
+                    .padding(vertical = 4.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 availableCategories.forEach { cat ->
                     val selected = cat == selectedCategory
                     val bg by animateColorAsState(
                         if (selected) cs.primary else cs.surfaceContainerHigh,
-                        motion.fastEffectsSpec(),
+                        spring(dampingRatio = 1f, stiffness = 500f),
                         label = "catBg"
                     )
                     val fg by animateColorAsState(
                         if (selected) cs.onPrimary else cs.onSurfaceVariant,
-                        motion.fastEffectsSpec(),
+                        spring(dampingRatio = 1f, stiffness = 500f),
                         label = "catFg"
                     )
                     Box(
@@ -461,7 +499,7 @@ fun SoundsScreen(
                             .expressivePressScale(onClick = { selectedCategory = cat })
                             .padding(horizontal = 16.dp, vertical = 9.dp)
                     ) {
-                        Text(cat.labelBn, color = fg, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                        Text(cat.labelBn, color = fg, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false)
                     }
                 }
             }
@@ -474,9 +512,9 @@ fun SoundsScreen(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .animateItem(placementSpec = motion.defaultSpatialSpec())
+                    .animateItem(placementSpec = spring(dampingRatio = 0.80f, stiffness = 420f))
                     .clip(RoundedCornerShape(22.dp))
-                    .background(if (isSelected) cs.secondaryContainer.copy(alpha = 0.7f) else cs.surfaceContainerLow)
+                    .background(if (isSelected) cs.secondaryContainer.copy(alpha = 0.72f) else cs.surfaceContainerLow)
                     .expressivePressScale(onClick = { onSelectAndTogglePlay(tone) })
                     .padding(horizontal = 16.dp, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -567,7 +605,6 @@ private fun EqualizerBars(color: Color, barCount: Int = 3, heightDp: Int = 18) {
     }
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun SettingsScreen(
     settings: AlarmSettings,
@@ -576,14 +613,16 @@ fun SettingsScreen(
     onSettingsChange: (AlarmSettings) -> Unit
 ) {
     val cs = MaterialTheme.colorScheme
-    val motion = MaterialTheme.motionScheme
+    val haptics = LocalExpressiveHaptics.current
+    val modes = listOf("SYSTEM" to "সিস্টেম", "LIGHT" to "হালকা", "DARK" to "গাঢ়")
+    val selectedModeIndex = modes.indexOfFirst { it.first == settings.appearanceMode }.coerceAtLeast(0)
 
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
             .background(cs.background)
             .statusBarsPadding(),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 124.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 128.dp),
         verticalArrangement = Arrangement.spacedBy(18.dp)
     ) {
         item(key = "settings_title") {
@@ -595,46 +634,60 @@ fun SettingsScreen(
             )
         }
 
-        // Appearance connected segmented selector
+        // Smooth sliding segmented theme selector + optional Dynamic Color
         item(key = "appearance") {
             SettingsSection("চেহারা ও রঙ") {
-                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Row(
+                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                    BoxWithConstraints(
                         modifier = Modifier
                             .fillMaxWidth()
+                            .height(48.dp)
                             .clip(CircleShape)
                             .background(cs.surfaceContainerHigh)
-                            .padding(4.dp),
-                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                            .padding(4.dp)
                     ) {
-                        listOf("SYSTEM" to "সিস্টেম", "LIGHT" to "হালকা", "DARK" to "গাঢ়").forEach { (mode, label) ->
-                            val selected = settings.appearanceMode == mode
-                            val bg by animateColorAsState(
-                                if (selected) cs.primary else Color.Transparent,
-                                motion.fastEffectsSpec(),
-                                label = "modeBg"
-                            )
-                            val fg by animateColorAsState(
-                                if (selected) cs.onPrimary else cs.onSurfaceVariant,
-                                motion.fastEffectsSpec(),
-                                label = "modeFg"
-                            )
-                            Box(
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .height(40.dp)
-                                    .clip(CircleShape)
-                                    .background(bg)
-                                    .expressivePressScale(onClick = {
-                                        onSettingsChange(settings.copy(appearanceMode = mode, darkTheme = mode == "DARK"))
-                                    })
-                                    .semantics(mergeDescendants = true) {
-                                        role = Role.RadioButton
-                                        contentDescription = label
-                                    },
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Text(label, color = fg, fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold)
+                        val segW = maxWidth / modes.size
+                        val segOffset by animateDpAsState(
+                            targetValue = segW * selectedModeIndex,
+                            animationSpec = spring(dampingRatio = 0.78f, stiffness = 420f),
+                            label = "segOffset"
+                        )
+                        Box(
+                            modifier = Modifier
+                                .offset(x = segOffset)
+                                .width(segW)
+                                .fillMaxHeight()
+                                .clip(CircleShape)
+                                .background(cs.primary)
+                        )
+                        Row(modifier = Modifier.fillMaxSize()) {
+                            modes.forEach { (mode, label) ->
+                                val selected = settings.appearanceMode == mode
+                                val fg by animateColorAsState(
+                                    if (selected) cs.onPrimary else cs.onSurfaceVariant,
+                                    spring(dampingRatio = 1f, stiffness = 500f),
+                                    label = "modeFg"
+                                )
+                                Box(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .fillMaxHeight()
+                                        .clip(CircleShape)
+                                        .expressivePressScale(
+                                            showRipple = false,
+                                            onClick = {
+                                                haptics?.tick()
+                                                onSettingsChange(settings.copy(appearanceMode = mode, darkTheme = mode == "DARK"))
+                                            }
+                                        )
+                                        .semantics(mergeDescendants = true) {
+                                            role = Role.RadioButton
+                                            contentDescription = label
+                                        },
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(label, color = fg, fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold)
+                                }
                             }
                         }
                     }
@@ -648,7 +701,7 @@ fun SettingsScreen(
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
                                 Text("ডাইনামিক কালার", style = MaterialTheme.typography.titleMedium, color = cs.onSurface)
-                                Text("ওয়ালপেপারের রঙ অনুযায়ী থিম পরিবর্তন", style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant)
+                                Text("চালু করলে ওয়ালপেপারের রঙ নেবে", style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant)
                             }
                             Spacer(Modifier.width(12.dp))
                             ExpressiveSwitch(checked = dynamicColor, onCheckedChange = onDynamicColorChange)
@@ -658,7 +711,6 @@ fun SettingsScreen(
             }
         }
 
-        // Bedtime reminder
         item(key = "bedtime") {
             SettingsSection("ঘুমের রিমাইন্ডার") {
                 Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -667,7 +719,11 @@ fun SettingsScreen(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.weight(1f)) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            modifier = Modifier.weight(1f)
+                        ) {
                             Icon(ExpressiveIcons.Bedtime, contentDescription = null, tint = cs.primary, modifier = Modifier.size(22.dp))
                             Column {
                                 Text("ঘুমানোর কথা মনে করিয়ে দিন", style = MaterialTheme.typography.titleMedium, color = cs.onSurface)
@@ -702,27 +758,26 @@ fun SettingsScreen(
             }
         }
 
-        // About
         item(key = "about") {
             SettingsSection("সম্পর্কে") {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .heightIn(min = 56.dp)
+                        .heightIn(min = 58.dp)
                         .padding(horizontal = 18.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Column {
                         Text("ExpressiveAlarm", style = MaterialTheme.typography.titleMedium, color = cs.onSurface)
-                        Text("Material 3 Expressive · 1.5.0", style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant)
+                        Text("Sunrise Edition · Material 3 Expressive", style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant)
                     }
-                    Surface(shape = CircleShape, color = cs.secondaryContainer) {
+                    Surface(shape = CircleShape, color = cs.primaryContainer) {
                         Text(
-                            "v1.0.0",
-                            color = cs.onSecondaryContainer,
+                            "v1.1.0",
+                            color = cs.onPrimaryContainer,
                             fontSize = 12.sp,
-                            fontWeight = FontWeight.SemiBold,
+                            fontWeight = FontWeight.Bold,
                             modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp)
                         )
                     }

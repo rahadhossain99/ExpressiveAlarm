@@ -153,20 +153,20 @@ class AlarmRingActivity : ComponentActivity() {
         } else null
 
         setContent {
-            ExpressiveAlarmTheme(darkTheme = true, dynamicColor = true) {
+            ExpressiveAlarmTheme(darkTheme = true, dynamicColor = false) {
                 val cs = MaterialTheme.colorScheme
                 val haptics = rememberExpressiveHaptics(enabled = true)
-                val badgeShape = remember { ScallopBadgeShape(lobes = 9, depth = 0.085f) }
+                val badgeShape = remember { ScallopBadgeShape(lobes = 9, depth = 0.08f) }
                 val pulse = rememberInfiniteTransition(label = "ringPulse")
                 val haloScale by pulse.animateFloat(
                     initialValue = 0.90f,
-                    targetValue = 1.24f,
+                    targetValue = 1.26f,
                     animationSpec = infiniteRepeatable(tween(1150), RepeatMode.Reverse),
                     label = "haloScale"
                 )
                 val haloRotate by pulse.animateFloat(
-                    initialValue = -12f,
-                    targetValue = 12f,
+                    initialValue = -14f,
+                    targetValue = 14f,
                     animationSpec = infiniteRepeatable(tween(2400), RepeatMode.Reverse),
                     label = "haloRotate"
                 )
@@ -175,7 +175,7 @@ class AlarmRingActivity : ComponentActivity() {
                     Column(
                         modifier = Modifier
                             .fillMaxSize()
-                            .background(Brush.verticalGradient(listOf(Color(0xFF131524), Color(0xFF06070D))))
+                            .background(Brush.verticalGradient(listOf(Color(0xFF21140E), Color(0xFF0A0807))))
                             .statusBarsPadding()
                             .navigationBarsPadding()
                             .padding(horizontal = 24.dp, vertical = 32.dp),
@@ -353,7 +353,7 @@ private fun SlideToStopPill(onDismissed: () -> Unit) {
                                 val next = (dragOffset.value + dragAmount).coerceIn(0f, maxDragPx)
                                 if (!crossedMid && next > maxDragPx * 0.5f) {
                                     crossedMid = true
-                                    haptics.tick()
+                                    haptics?.tick()
                                 }
                                 scope.launch { dragOffset.snapTo(next) }
                             },
