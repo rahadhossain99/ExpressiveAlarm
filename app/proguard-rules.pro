@@ -1,6 +1,6 @@
--keep class com.rahat.glassalarm.data.** { *; }
--keep class com.rahat.glassalarm.engine.** { *; }
--keep enum com.rahat.glassalarm.** { *; }
+-keep class com.rahat.expressivealarm.data.** { *; }
+-keep class com.rahat.expressivealarm.engine.** { *; }
+-keep enum com.rahat.expressivealarm.** { *; }
 -keepclassmembers class * {
     @androidx.annotation.Keep <methods>;
 }
