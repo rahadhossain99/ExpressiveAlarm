@@ -451,30 +451,24 @@ class MainActivity : ComponentActivity() {
                                 },
                                 modifier = Modifier.weight(1f)
                             )
-                            AnimatedVisibility(
-                                visible = selectedTab == AlarmTab.ALARMS,
-                                enter = scaleIn(motion.fastSpatialSpec()) + fadeIn(motion.fastEffectsSpec()),
-                                exit = scaleOut(motion.fastSpatialSpec()) + fadeOut(motion.fastEffectsSpec())
+                            FloatingActionButton(
+                                onClick = {
+                                    haptics.impactMedium()
+                                    editingAlarm = null
+                                    showEditor = true
+                                },
+                                shape = RoundedCornerShape(20.dp),
+                                containerColor = cs.primary,
+                                contentColor = cs.onPrimary,
+                                elevation = FloatingActionButtonDefaults.elevation(defaultElevation = 6.dp),
+                                modifier = Modifier
+                                    .size(64.dp)
+                                    .semantics {
+                                        role = Role.Button
+                                        contentDescription = "নতুন অ্যালার্ম যোগ করুন"
+                                    }
                             ) {
-                                FloatingActionButton(
-                                    onClick = {
-                                        haptics.impactMedium()
-                                        editingAlarm = null
-                                        showEditor = true
-                                    },
-                                    shape = RoundedCornerShape(20.dp),
-                                    containerColor = cs.primary,
-                                    contentColor = cs.onPrimary,
-                                    elevation = FloatingActionButtonDefaults.elevation(defaultElevation = 6.dp),
-                                    modifier = Modifier
-                                        .size(64.dp)
-                                        .semantics {
-                                            role = Role.Button
-                                            contentDescription = "নতুন অ্যালার্ম যোগ করুন"
-                                        }
-                                ) {
-                                    Icon(ExpressiveIcons.Add, contentDescription = null, modifier = Modifier.size(26.dp))
-                                }
+                                Icon(ExpressiveIcons.Add, contentDescription = null, modifier = Modifier.size(26.dp))
                             }
                         }
 

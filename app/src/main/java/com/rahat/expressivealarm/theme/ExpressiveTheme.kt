@@ -124,11 +124,11 @@ private fun expressiveTextStyle(
 )
 
 private val ExpressiveTypography = Typography(
-    displayLarge = expressiveTextStyle(56f, FontWeight.Bold, -1.2f),
-    displayMedium = expressiveTextStyle(44f, FontWeight.SemiBold, -0.8f),
-    displaySmall = expressiveTextStyle(36f, FontWeight.Bold, -0.5f),
-    headlineLarge = expressiveTextStyle(34f, FontWeight.Bold, -0.5f),
-    headlineMedium = expressiveTextStyle(26f, FontWeight.Bold, -0.2f),
+    displayLarge = expressiveTextStyle(56f, FontWeight.Bold, 0f),
+    displayMedium = expressiveTextStyle(44f, FontWeight.SemiBold, 0f),
+    displaySmall = expressiveTextStyle(36f, FontWeight.Bold, 0f),
+    headlineLarge = expressiveTextStyle(30f, FontWeight.Bold, 0f),
+    headlineMedium = expressiveTextStyle(25f, FontWeight.Bold, 0f),
     headlineSmall = expressiveTextStyle(22f, FontWeight.SemiBold),
     titleLarge = expressiveTextStyle(20f, FontWeight.Bold),
     titleMedium = expressiveTextStyle(16f, FontWeight.SemiBold),

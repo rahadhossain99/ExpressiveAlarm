@@ -37,66 +37,19 @@ object TonePreviewPlayer {
         }
     }
 
-    fun loadAllTones(context: Context): List<ToneOption> {
-        val list = mutableListOf<ToneOption>()
-        // 1. 6 Gorgeous Built-in Procedural Offline Tones first!
-        AlarmToneCatalog.builtInTones.forEach { spec ->
-            list.add(
-                ToneOption(
-                    title = spec.titleBn,
-                    uriString = spec.uriString,
-                    subtitle = spec.moodBn,
-                    category = spec.category,
-                    durationLabel = spec.durationLabelBn,
-                    accentHex = spec.accentHex,
-                    badgeBgHex = spec.badgeBgHex,
-                    isBuiltIn = true
-                )
+    fun loadAllTones(@Suppress("UNUSED_PARAMETER") context: Context): List<ToneOption> =
+        AlarmToneCatalog.builtInTones.map { spec ->
+            ToneOption(
+                title = spec.titleBn,
+                uriString = spec.uriString,
+                subtitle = spec.moodBn,
+                category = spec.category,
+                durationLabel = spec.durationLabelBn,
+                accentHex = spec.accentHex,
+                badgeBgHex = spec.badgeBgHex,
+                isBuiltIn = true
             )
         }
-        // 2. Device System Alarm Ringtones
-        val defaultUri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
-        if (defaultUri != null) {
-            list.add(
-                ToneOption(
-                    title = "ফোন ডিফল্ট অ্যালার্ম",
-                    uriString = defaultUri.toString(),
-                    subtitle = "সিস্টেম অ্যালার্ম টোন",
-                    category = ToneCategory.DEVICE,
-                    durationLabel = "সিস্টেম",
-                    accentHex = 0xFF00C853,
-                    badgeBgHex = 0x2200C853,
-                    isBuiltIn = false
-                )
-            )
-        }
-        runCatching {
-            val rm = RingtoneManager(context).apply { setType(RingtoneManager.TYPE_ALARM) }
-            val cursor = rm.cursor
-            var count = 0
-            while (cursor.moveToNext() && count < 12) {
-                val title = cursor.getString(RingtoneManager.TITLE_COLUMN_INDEX) ?: continue
-                val uri = rm.getRingtoneUri(cursor.position)?.toString() ?: continue
-                if (list.none { it.uriString == uri }) {
-                    list.add(
-                        ToneOption(
-                            title = title,
-                            uriString = uri,
-                            subtitle = "ডিভাইস অ্যালার্ম",
-                            category = ToneCategory.DEVICE,
-                            durationLabel = "সিস্টেম",
-                            accentHex = 0xFF64748B,
-                            badgeBgHex = 0x1F64748B,
-                            isBuiltIn = false
-                        )
-                    )
-                    count++
-                }
-            }
-            cursor.close()
-        }
-        return list
-    }
 
     fun playPreview(
         context: Context,

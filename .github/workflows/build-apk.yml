@@ -62,23 +62,23 @@ jobs:
           BUILD_TYPE="${{ github.event.inputs.build_type || 'release' }}"
           if [ "$BUILD_TYPE" = "debug" ]; then
             gradle assembleDebug --build-cache --parallel
-            cp app/build/outputs/apk/debug/*.apk ExpressiveAlarm-v1.2.1.apk
+            cp app/build/outputs/apk/debug/*.apk ExpressiveAlarm-v1.3.0.apk
           else
             gradle assembleRelease --build-cache --parallel
-            cp app/build/outputs/apk/release/*.apk ExpressiveAlarm-v1.2.1.apk
+            cp app/build/outputs/apk/release/*.apk ExpressiveAlarm-v1.3.0.apk
           fi
 
       - name: Publish APK Artifact
         uses: actions/upload-artifact@v7
         with:
-          name: ExpressiveAlarm-v1.2.1-apk
-          path: ExpressiveAlarm-v1.2.1.apk
+          name: ExpressiveAlarm-v1.3.0-apk
+          path: ExpressiveAlarm-v1.3.0.apk
 
       - name: Publish GitHub Release
         if: github.event_name == 'push'
         uses: softprops/action-gh-release@v3
         with:
-          tag_name: "v1.2.1-${{ github.run_number }}"
-          name: "ExpressiveAlarm v1.2.1 — Crash-Fix Release (Build #${{ github.run_number }})"
-          body: "Critical crash fix: Fixed Android 14/15/16 IllegalArgumentException in AlarmRingingService caused by undeclared FOREGROUND_SERVICE_TYPE_SYSTEM_EXEMPTED, added instant foreground AlarmRingActivity launch on test rings, hardened AlarmReceiver, AlarmRingActivity, and MainActivity with safe exception guards, and null-guarded fallbackUri audio."
-          files: ExpressiveAlarm-v1.2.1.apk
+          tag_name: "v1.3.0-${{ github.run_number }}"
+          name: "ExpressiveAlarm v1.3.0 — Clean UI & Curated Sounds (Build #${{ github.run_number }})"
+          body: "UI & audio polish: Fixed Bengali page titles wrapping mid-word, removed duplicate top + button, kept bottom + FAB anchored across all tabs so the nav bar never shifts, and replaced the cluttered ringtone list with 8 curated built-in alarm melodies."
+          files: ExpressiveAlarm-v1.3.0.apk

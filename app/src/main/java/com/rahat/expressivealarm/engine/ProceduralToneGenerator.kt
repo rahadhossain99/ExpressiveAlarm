@@ -48,20 +48,14 @@ object AlarmToneCatalog {
     const val CACHE_VERSION = 1
 
     val builtInTones: List<BuiltInToneSpec> = listOf(
-        BuiltInToneSpec("sunrise_chimes", "ভোরের ঘণ্টা", "স্নিগ্ধ সকাল ও উজ্জ্বল ঘণ্টাধ্বনি", "১০ সে. • লুপ", ToneCategory.MELODY, 0xFFF5B942, 0x26F5B942),
-        BuiltInToneSpec("soft_piano", "শান্ত পিয়ানো", "নরম ও উষ্ণ পিয়ানো আর্পেজিও", "১২ সে. • লুপ", ToneCategory.MELODY, 0xFF60A5FA, 0x2660A5FA),
-        BuiltInToneSpec("crystal_drops", "ক্রিস্টাল ড্রপ", "স্বচ্ছ ও প্রশান্ত জলবিন্দুর সুর", "১০ সে. • লুপ", ToneCategory.CALM, 0xFF2DD4BF, 0x262DD4BF),
-        BuiltInToneSpec("gentle_breeze", "মৃদু বাতাস", "হালকা বাতাসের মতো কোমল প্যাড", "১২ সে. • লুপ", ToneCategory.CALM, 0xFF34D399, 0x2634D399),
-        BuiltInToneSpec("morning_acoustic", "সকালের সুর", "আকুস্টিক গিটারের প্রাণবন্ত সুর", "৯.৬ সে. • লুপ", ToneCategory.MELODY, 0xFFFB923C, 0x26FB923C),
-        BuiltInToneSpec("warm_classic", "ক্লাসিক সোনালি", "আধুনিক ও আরামদায়ক ক্লাসিক অ্যালার্ম", "৪ সে. • লুপ", ToneCategory.CLASSIC, 0xFFA78BFA, 0x26A78BFA),
-        // v2.5.0 additions. One restrained accent for all of them: iOS Clock
-        // orange #FF9500 (badge at the same 15% alpha as the older tones),
-        // no per-tone pastel colours.
-        BuiltInToneSpec("dawn_light", "ভোরের আলো", "নরম উঠতি আর্পেজিওতে ধীরে জাগা সকাল", "১২ সে. • লুপ", ToneCategory.MELODY, 0xFFFF9500, 0x26FF9500),
-        BuiltInToneSpec("dew_drops", "শিশির", "পাতায় ঝরে পড়া হালকা ঘণ্টা-বিন্দুর সুর", "১০ সে. • লুপ", ToneCategory.CALM, 0xFFFF9500, 0x26FF9500),
-        BuiltInToneSpec("river_flow", "নদীর স্রোত", "শান্ত প্যাড আর ঢেউয়ের মতো বয়ে চলা সুর", "১২ সে. • লুপ", ToneCategory.CALM, 0xFFFF9500, 0x26FF9500),
-        BuiltInToneSpec("dawn_bell", "প্রভাতী ঘণ্টা", "গভীর ও গম্ভীর ঘণ্টার দীর্ঘ অনুরণন", "১২ সে. • লুপ", ToneCategory.CLASSIC, 0xFFFF9500, 0x26FF9500),
-        BuiltInToneSpec("bird_song", "পাখির ডাক", "ভোরের পাখির হালকা ও মিষ্টি ডাক", "১০ সে. • লুপ", ToneCategory.MELODY, 0xFFFF9500, 0x26FF9500)
+        BuiltInToneSpec("sunrise_chimes", "ভোরের ঘণ্টা", "স্নিগ্ধ সকাল ও উজ্জ্বল ঘণ্টাধ্বনি", "১০ সে. • লুপ", ToneCategory.MELODY, 0xFFC84B11, 0x26C84B11),
+        BuiltInToneSpec("soft_piano", "শান্ত পিয়ানো", "নরম ও উষ্ণ পিয়ানো আর্পেজিও", "১২ সে. • লুপ", ToneCategory.MELODY, 0xFF755A4A, 0x26755A4A),
+        BuiltInToneSpec("crystal_drops", "ক্রিস্টাল ড্রপ", "স্বচ্ছ ও প্রশান্ত জলবিন্দুর সুর", "১০ সে. • লুপ", ToneCategory.CALM, 0xFF0F6B5D, 0x260F6B5D),
+        BuiltInToneSpec("morning_acoustic", "সকালের সুর", "আকুস্টিক গিটারের প্রাণবন্ত সুর", "৯.৬ সে. • লুপ", ToneCategory.MELODY, 0xFFC84B11, 0x26C84B11),
+        BuiltInToneSpec("dawn_light", "ভোরের আলো", "নরম উঠতি আর্পেজিওতে ধীরে জাগা", "১২ সে. • লুপ", ToneCategory.MELODY, 0xFF9E5A1B, 0x269E5A1B),
+        BuiltInToneSpec("gentle_breeze", "মৃদু বাতাস", "হালকা বাতাসের মতো কোমল প্যাড", "১২ সে. • লুপ", ToneCategory.CALM, 0xFF0F6B5D, 0x260F6B5D),
+        BuiltInToneSpec("river_flow", "নদীর স্রোত", "শান্ত প্যাড ও ঢেউয়ের মতো সুর", "১২ সে. • লুপ", ToneCategory.CALM, 0xFF0F6B5D, 0x260F6B5D),
+        BuiltInToneSpec("bird_song", "পাখির ডাক", "ভোরের পাখির হালকা ও মিষ্টি ডাক", "১০ সে. • লুপ", ToneCategory.MELODY, 0xFF9E5A1B, 0x269E5A1B)
     )
 
     val defaultTone: BuiltInToneSpec = builtInTones.first()

@@ -119,44 +119,38 @@ fun AlarmsScreen(
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 128.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
-        // Metrolist-style floating top header: bold title + date pill + circular M3E + button
+        // Clean Metrolist-style top header: single-line title on left + date pill on right
         item(key = "header") {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(start = 4.dp, end = 2.dp, top = 2.dp, bottom = 10.dp),
+                    .padding(start = 4.dp, end = 2.dp, top = 4.dp, bottom = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                Text(
+                    text = "অ্যালার্ম",
+                    style = MaterialTheme.typography.headlineLarge,
+                    color = cs.onBackground,
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(end = 12.dp)
+                )
+                Surface(
+                    shape = CircleShape,
+                    color = cs.surfaceContainerHigh
                 ) {
                     Text(
-                        text = "অ্যালার্ম",
-                        style = MaterialTheme.typography.headlineLarge,
-                        color = cs.onBackground
+                        text = formatBengaliDateBn(nowMillis),
+                        color = cs.onSurfaceVariant,
+                        fontSize = 11.5.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1,
+                        softWrap = false,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
                     )
-                    Surface(
-                        shape = CircleShape,
-                        color = cs.surfaceContainerHigh
-                    ) {
-                        Text(
-                            text = formatBengaliDateBn(nowMillis),
-                            color = cs.onSurfaceVariant,
-                            fontSize = 11.5.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
-                        )
-                    }
                 }
-                FloatingCircleActionButton(
-                    icon = ExpressiveIcons.Add,
-                    contentDescription = "নতুন অ্যালার্ম যোগ করুন",
-                    containerColor = cs.primaryContainer,
-                    contentColor = cs.onPrimaryContainer,
-                    onClick = onAddAlarm
-                )
             }
         }
 
@@ -403,17 +397,9 @@ fun SoundsScreen(
 ) {
     val cs = MaterialTheme.colorScheme
     val badgeShape = remember { ScallopBadgeShape(lobes = 9, depth = 0.08f) }
-    var selectedCategory by remember { mutableStateOf(ToneCategory.ALL) }
 
     val activeTone = remember(tones, selectedUri) {
         tones.firstOrNull { it.uriString == selectedUri } ?: tones.firstOrNull()
-    }
-    val availableCategories = remember(tones) {
-        val present = tones.mapTo(HashSet()) { it.category }
-        ToneCategory.entries.filter { it == ToneCategory.ALL || it in present }
-    }
-    val filteredTones = remember(tones, selectedCategory) {
-        if (selectedCategory == ToneCategory.ALL) tones else tones.filter { it.category == selectedCategory }
     }
 
     LazyColumn(
@@ -429,7 +415,10 @@ fun SoundsScreen(
                 text = "সাউন্ড",
                 style = MaterialTheme.typography.headlineLarge,
                 color = cs.onBackground,
-                modifier = Modifier.padding(start = 4.dp, bottom = 10.dp)
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.fillMaxWidth().padding(start = 4.dp, top = 4.dp, bottom = 12.dp)
             )
         }
 
@@ -440,10 +429,10 @@ fun SoundsScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(bottom = 8.dp)
-                        .clip(RoundedCornerShape(24.dp))
+                        .clip(RoundedCornerShape(28.dp))
                         .background(Brush.linearGradient(listOf(cs.primaryContainer, cs.secondaryContainer)))
                         .expressivePressScale(onClick = { onSelectAndTogglePlay(activeTone) })
-                        .padding(18.dp),
+                        .padding(horizontal = 20.dp, vertical = 18.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
@@ -492,47 +481,13 @@ fun SoundsScreen(
             }
         }
 
-        // Single-row horizontal scrollable category chips
-        item(key = "categories") {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState())
-                    .padding(vertical = 8.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                availableCategories.forEach { cat ->
-                    val selected = cat == selectedCategory
-                    val bg by animateColorAsState(
-                        if (selected) cs.primary else cs.surfaceContainerHigh,
-                        spring(dampingRatio = 1f, stiffness = 500f),
-                        label = "catBg"
-                    )
-                    val fg by animateColorAsState(
-                        if (selected) cs.onPrimary else cs.onSurfaceVariant,
-                        spring(dampingRatio = 1f, stiffness = 500f),
-                        label = "catFg"
-                    )
-                    Box(
-                        modifier = Modifier
-                            .clip(CircleShape)
-                            .background(bg)
-                            .expressivePressScale(onClick = { selectedCategory = cat })
-                            .padding(horizontal = 16.dp, vertical = 9.dp)
-                    ) {
-                        Text(cat.labelBn, color = fg, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false)
-                    }
-                }
-            }
-        }
-
-        if (filteredTones.isNotEmpty()) {
+        if (tones.isNotEmpty()) {
             item(key = "tones_header") {
-                MetrolistSectionHeader(title = "উপলব্ধ রিংটোন")
+                MetrolistSectionHeader(title = "বাছাই করা সুর")
             }
         }
 
-        itemsIndexed(filteredTones, key = { _, it -> it.uriString.ifBlank { it.title } }) { index, tone ->
+        itemsIndexed(tones, key = { _, it -> it.uriString.ifBlank { it.title } }) { index, tone ->
             val isSelected = tone.uriString == selectedUri
             val isPlaying = playingUri == tone.uriString
 
@@ -540,10 +495,10 @@ fun SoundsScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .animateItem(placementSpec = spring(dampingRatio = 0.80f, stiffness = 420f))
-                    .clip(connectedItemShape(index, filteredTones.size))
+                    .clip(connectedItemShape(index, tones.size))
                     .background(if (isSelected) cs.secondaryContainer.copy(alpha = 0.78f) else cs.surfaceContainerLow)
                     .expressivePressScale(onClick = { onSelectAndTogglePlay(tone) })
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                    .padding(horizontal = 16.dp, vertical = 13.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
@@ -558,7 +513,7 @@ fun SoundsScreen(
                         EqualizerBars(color = cs.onPrimary, barCount = 3, heightDp = 16)
                     } else {
                         Icon(
-                            if (tone.isBuiltIn) ExpressiveIcons.Bell else ExpressiveIcons.MusicNote,
+                            if (tone.category == ToneCategory.MELODY) ExpressiveIcons.MusicNote else ExpressiveIcons.Bell,
                             contentDescription = null,
                             tint = if (isSelected) cs.primary else cs.onSurfaceVariant,
                             modifier = Modifier.size(20.dp)
@@ -657,7 +612,10 @@ fun SettingsScreen(
                 text = "সেটিংস",
                 style = MaterialTheme.typography.headlineLarge,
                 color = cs.onBackground,
-                modifier = Modifier.padding(start = 4.dp)
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.fillMaxWidth().padding(start = 4.dp, top = 4.dp)
             )
         }
 
@@ -801,7 +759,7 @@ fun SettingsScreen(
                     }
                     Surface(shape = CircleShape, color = cs.primaryContainer) {
                         Text(
-                            "v1.2.1",
+                            "v1.3.0",
                             color = cs.onPrimaryContainer,
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Bold,

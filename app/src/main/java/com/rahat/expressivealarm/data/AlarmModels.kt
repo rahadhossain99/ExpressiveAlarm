@@ -267,13 +267,15 @@ object AlarmStore {
             // "primarySnooze", "gradualVolume" or "powerBtn" is deliberately
             // ignored — primary snooze is always 5 minutes, gradual volume is
             // always on, and the power button always snoozes.
+            val savedUri = o.optString("ringtoneUri", AlarmToneCatalog.defaultTone.uriString)
+            val resolvedTone = AlarmToneCatalog.findBuiltIn(savedUri) ?: AlarmToneCatalog.defaultTone
             AlarmSettings(
                 ringDurationMinutes = 5,
                 primarySnoozeMinutes = 5,
                 gradualVolume = true,
                 powerButtonAction = PowerButtonAction.SNOOZE,
-                selectedRingtoneUri = o.optString("ringtoneUri", AlarmToneCatalog.defaultTone.uriString),
-                selectedRingtoneTitle = o.optString("ringtoneTitle", AlarmToneCatalog.defaultTone.titleBn),
+                selectedRingtoneUri = resolvedTone.uriString,
+                selectedRingtoneTitle = resolvedTone.titleBn,
                 hapticsEnabled = true,
                 darkTheme = o.optBoolean("darkTheme", false),
                 appearanceMode = o.optString("appearanceMode", "SYSTEM")
