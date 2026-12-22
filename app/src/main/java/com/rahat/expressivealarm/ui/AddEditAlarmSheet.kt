@@ -218,12 +218,12 @@ fun AddEditAlarmSheet(
                 periodSelectorBorderColor = cs.outlineVariant,
                 periodSelectorSelectedContainerColor = cs.primaryContainer,
                 periodSelectorSelectedContentColor = cs.onPrimaryContainer,
-                periodSelectorUnselectedContainerColor = cs.surfaceContainerLow,
-                periodSelectorUnselectedContentColor = cs.onSurfaceVariant,
+                periodSelectorContainerColor = cs.surfaceContainerLow,
+                periodSelectorContentColor = cs.onSurfaceVariant,
                 timeSelectorSelectedContainerColor = cs.primaryContainer,
                 timeSelectorSelectedContentColor = cs.onPrimaryContainer,
-                timeSelectorUnselectedContainerColor = cs.surfaceContainerLow,
-                timeSelectorUnselectedContentColor = cs.onSurface
+                timeSelectorContainerColor = cs.surfaceContainerLow,
+                timeSelectorContentColor = cs.onSurface
             )
 
             Box(
