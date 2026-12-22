@@ -236,7 +236,7 @@ fun AddEditAlarmSheet(
                     label = "timePickerMode"
                 ) { keyboard ->
                     if (keyboard) {
-                        TimeInput(state = timePickerState, colors = pickerColors)
+                        TimeInput(state = timePickerState)
                     } else {
                         TimePicker(state = timePickerState, colors = pickerColors)
                     }
