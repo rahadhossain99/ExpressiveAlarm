@@ -118,11 +118,10 @@ fun FloatingCircleActionButton(
 ) {
     FilledTonalIconButton(
         onClick = onClick,
+        shapes = IconButtonDefaults.shapes(),
         modifier = modifier
             .size(48.dp)
             .shadow(4.dp, CircleShape),
-        shape = CircleShape,
-        shapes = IconButtonDefaults.shapes(),
         colors = IconButtonDefaults.filledTonalIconButtonColors(
             containerColor = containerColor,
             contentColor = contentColor
