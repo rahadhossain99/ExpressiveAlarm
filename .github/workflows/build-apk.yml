@@ -62,23 +62,23 @@ jobs:
           BUILD_TYPE="${{ github.event.inputs.build_type || 'release' }}"
           if [ "$BUILD_TYPE" = "debug" ]; then
             gradle assembleDebug --build-cache --parallel
-            cp app/build/outputs/apk/debug/*.apk ExpressiveAlarm-v1.1.0.apk
+            cp app/build/outputs/apk/debug/*.apk ExpressiveAlarm-v1.2.0.apk
           else
             gradle assembleRelease --build-cache --parallel
-            cp app/build/outputs/apk/release/*.apk ExpressiveAlarm-v1.1.0.apk
+            cp app/build/outputs/apk/release/*.apk ExpressiveAlarm-v1.2.0.apk
           fi
 
       - name: Publish APK Artifact
         uses: actions/upload-artifact@v7
         with:
-          name: ExpressiveAlarm-v1.1.0-apk
-          path: ExpressiveAlarm-v1.1.0.apk
+          name: ExpressiveAlarm-v1.2.0-apk
+          path: ExpressiveAlarm-v1.2.0.apk
 
       - name: Publish GitHub Release
         if: github.event_name == 'push'
         uses: softprops/action-gh-release@v3
         with:
-          tag_name: "v1.1.0-${{ github.run_number }}"
-          name: "ExpressiveAlarm v1.1.0 — Sunrise Edition (Build #${{ github.run_number }})"
-          body: "Major v1.1.0 upgrade: Fixed LocalExpressiveHaptics crash & state safety, Warm Alabaster/Terracotta light & Velvet Obsidian/Amber dark color grading (default curated palette with optional Dynamic Color toggle), buttery damped spring physics with proper ripple feedback, fixed-width sliding floating nav bar, active left accent bar on alarm cards, sliding theme switcher, horizontal scrollable sound categories, and Espresso-Amber Ring Screen."
-          files: ExpressiveAlarm-v1.1.0.apk
+          tag_name: "v1.2.0-${{ github.run_number }}"
+          name: "ExpressiveAlarm v1.2.0 — Metrolist Edition (Build #${{ github.run_number }})"
+          body: "ExpressiveAlarm v1.2.0: Applied Metrolist's connected card group architecture (24dp outer / 6dp inner / 4dp gap) across Alarms & Sounds lists, FloatingCircleActionButton (48dp circle + 4dp shadow + IconButtonDefaults.shapes() morphing press), MetrolistSectionHeader typography, and clean Sunrise Obsidian tonal palette."
+          files: ExpressiveAlarm-v1.2.0.apk

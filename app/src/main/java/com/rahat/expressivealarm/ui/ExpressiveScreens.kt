@@ -38,6 +38,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -116,34 +117,46 @@ fun AlarmsScreen(
             .background(cs.background)
             .statusBarsPadding(),
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 128.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
-        // Editorial header: bold title + warm date chip
+        // Metrolist-style floating top header: bold title + date pill + circular M3E + button
         item(key = "header") {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 4.dp, vertical = 2.dp),
+                    .padding(start = 4.dp, end = 2.dp, top = 2.dp, bottom = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Text(
-                    text = "অ্যালার্ম",
-                    style = MaterialTheme.typography.headlineLarge,
-                    color = cs.onBackground
-                )
-                Surface(
-                    shape = CircleShape,
-                    color = cs.surfaceContainer
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     Text(
-                        text = formatBengaliDateBn(nowMillis),
-                        color = cs.onSurfaceVariant,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                        text = "অ্যালার্ম",
+                        style = MaterialTheme.typography.headlineLarge,
+                        color = cs.onBackground
                     )
+                    Surface(
+                        shape = CircleShape,
+                        color = cs.surfaceContainerHigh
+                    ) {
+                        Text(
+                            text = formatBengaliDateBn(nowMillis),
+                            color = cs.onSurfaceVariant,
+                            fontSize = 11.5.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                        )
+                    }
                 }
+                FloatingCircleActionButton(
+                    icon = ExpressiveIcons.Add,
+                    contentDescription = "নতুন অ্যালার্ম যোগ করুন",
+                    containerColor = cs.primaryContainer,
+                    contentColor = cs.onPrimaryContainer,
+                    onClick = onAddAlarm
+                )
             }
         }
 
@@ -280,10 +293,17 @@ fun AlarmsScreen(
             }
         }
 
-        items(alarms, key = { it.id }) { alarm ->
+        if (alarms.isNotEmpty()) {
+            item(key = "alarms_section_header") {
+                MetrolistSectionHeader(title = "আমার অ্যালার্মসমূহ")
+            }
+        }
+
+        itemsIndexed(alarms, key = { _, it -> it.id }) { index, alarm ->
             ExpressiveAlarmCard(
                 alarm = alarm,
                 nowMillis = nowMillis,
+                shape = connectedItemShape(index, alarms.size),
                 onToggle = { onToggleAlarm(alarm, it) },
                 onClick = { onEditAlarm(alarm) },
                 onDelete = { onDeleteAlarm(alarm) },
@@ -402,14 +422,14 @@ fun SoundsScreen(
             .background(cs.background)
             .statusBarsPadding(),
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 128.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
+        verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
         item(key = "sounds_title") {
             Text(
                 text = "সাউন্ড",
                 style = MaterialTheme.typography.headlineLarge,
                 color = cs.onBackground,
-                modifier = Modifier.padding(start = 4.dp, bottom = 4.dp)
+                modifier = Modifier.padding(start = 4.dp, bottom = 10.dp)
             )
         }
 
@@ -419,7 +439,8 @@ fun SoundsScreen(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(28.dp))
+                        .padding(bottom = 8.dp)
+                        .clip(RoundedCornerShape(24.dp))
                         .background(Brush.linearGradient(listOf(cs.primaryContainer, cs.secondaryContainer)))
                         .expressivePressScale(onClick = { onSelectAndTogglePlay(activeTone) })
                         .padding(18.dp),
@@ -477,7 +498,7 @@ fun SoundsScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .horizontalScroll(rememberScrollState())
-                    .padding(vertical = 4.dp),
+                    .padding(vertical = 8.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 availableCategories.forEach { cat ->
@@ -505,7 +526,13 @@ fun SoundsScreen(
             }
         }
 
-        items(filteredTones, key = { it.uriString.ifBlank { it.title } }) { tone ->
+        if (filteredTones.isNotEmpty()) {
+            item(key = "tones_header") {
+                MetrolistSectionHeader(title = "উপলব্ধ রিংটোন")
+            }
+        }
+
+        itemsIndexed(filteredTones, key = { _, it -> it.uriString.ifBlank { it.title } }) { index, tone ->
             val isSelected = tone.uriString == selectedUri
             val isPlaying = playingUri == tone.uriString
 
@@ -513,8 +540,8 @@ fun SoundsScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .animateItem(placementSpec = spring(dampingRatio = 0.80f, stiffness = 420f))
-                    .clip(RoundedCornerShape(22.dp))
-                    .background(if (isSelected) cs.secondaryContainer.copy(alpha = 0.72f) else cs.surfaceContainerLow)
+                    .clip(connectedItemShape(index, filteredTones.size))
+                    .background(if (isSelected) cs.secondaryContainer.copy(alpha = 0.78f) else cs.surfaceContainerLow)
                     .expressivePressScale(onClick = { onSelectAndTogglePlay(tone) })
                     .padding(horizontal = 16.dp, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -774,7 +801,7 @@ fun SettingsScreen(
                     }
                     Surface(shape = CircleShape, color = cs.primaryContainer) {
                         Text(
-                            "v1.1.0",
+                            "v1.2.0",
                             color = cs.onPrimaryContainer,
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Bold,
@@ -791,17 +818,11 @@ fun SettingsScreen(
 private fun SettingsSection(title: String, content: @Composable () -> Unit) {
     val cs = MaterialTheme.colorScheme
     Column(modifier = Modifier.fillMaxWidth()) {
-        Text(
-            text = title,
-            color = cs.primary,
-            fontSize = 13.sp,
-            fontWeight = FontWeight.SemiBold,
-            modifier = Modifier.padding(start = 8.dp, bottom = 8.dp)
-        )
+        MetrolistSectionHeader(title = title)
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(26.dp))
+                .clip(RoundedCornerShape(24.dp))
                 .background(cs.surfaceContainerLow)
         ) {
             content()
