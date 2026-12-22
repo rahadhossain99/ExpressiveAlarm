@@ -2,6 +2,8 @@ package com.rahat.expressivealarm.engine
 
 import android.content.Context
 import android.net.Uri
+import androidx.annotation.RawRes
+import com.rahat.expressivealarm.R
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -37,7 +39,8 @@ data class BuiltInToneSpec(
     val durationLabelBn: String,
     val category: ToneCategory,
     val accentHex: Long,
-    val badgeBgHex: Long
+    val badgeBgHex: Long,
+    @RawRes val rawResId: Int
 ) {
     val uriString: String get() = "glassalarm://tone/$id"
 }
@@ -45,17 +48,17 @@ data class BuiltInToneSpec(
 object AlarmToneCatalog {
     const val SCHEME = "glassalarm"
     const val HOST = "tone"
-    const val CACHE_VERSION = 1
+    const val CACHE_VERSION = 2
 
     val builtInTones: List<BuiltInToneSpec> = listOf(
-        BuiltInToneSpec("sunrise_chimes", "ভোরের ঘণ্টা", "স্নিগ্ধ সকাল ও উজ্জ্বল ঘণ্টাধ্বনি", "১০ সে. • লুপ", ToneCategory.MELODY, 0xFFC84B11, 0x26C84B11),
-        BuiltInToneSpec("soft_piano", "শান্ত পিয়ানো", "নরম ও উষ্ণ পিয়ানো আর্পেজিও", "১২ সে. • লুপ", ToneCategory.MELODY, 0xFF755A4A, 0x26755A4A),
-        BuiltInToneSpec("crystal_drops", "ক্রিস্টাল ড্রপ", "স্বচ্ছ ও প্রশান্ত জলবিন্দুর সুর", "১০ সে. • লুপ", ToneCategory.CALM, 0xFF0F6B5D, 0x260F6B5D),
-        BuiltInToneSpec("morning_acoustic", "সকালের সুর", "আকুস্টিক গিটারের প্রাণবন্ত সুর", "৯.৬ সে. • লুপ", ToneCategory.MELODY, 0xFFC84B11, 0x26C84B11),
-        BuiltInToneSpec("dawn_light", "ভোরের আলো", "নরম উঠতি আর্পেজিওতে ধীরে জাগা", "১২ সে. • লুপ", ToneCategory.MELODY, 0xFF9E5A1B, 0x269E5A1B),
-        BuiltInToneSpec("gentle_breeze", "মৃদু বাতাস", "হালকা বাতাসের মতো কোমল প্যাড", "১২ সে. • লুপ", ToneCategory.CALM, 0xFF0F6B5D, 0x260F6B5D),
-        BuiltInToneSpec("river_flow", "নদীর স্রোত", "শান্ত প্যাড ও ঢেউয়ের মতো সুর", "১২ সে. • লুপ", ToneCategory.CALM, 0xFF0F6B5D, 0x260F6B5D),
-        BuiltInToneSpec("bird_song", "পাখির ডাক", "ভোরের পাখির হালকা ও মিষ্টি ডাক", "১০ সে. • লুপ", ToneCategory.MELODY, 0xFF9E5A1B, 0x269E5A1B)
+        BuiltInToneSpec("ripple", "তরঙ্গ", "স্নিগ্ধ ও প্রশান্ত জলতরঙ্গের সুর", "স্টুডিও • লুপ", ToneCategory.CALM, 0xFF0F6B5D, 0x260F6B5D, R.raw.tone_ripple),
+        BuiltInToneSpec("stars", "তারার সুর", "নরম ও স্বপ্নিল রাতের মেলোডি", "স্টুডিও • লুপ", ToneCategory.MELODY, 0xFF755A4A, 0x26755A4A, R.raw.tone_stars),
+        BuiltInToneSpec("leisurely", "অলস সকাল", "ধীর ও আরামদায়ক ভোরের সংগীত", "স্টুডিও • লুপ", ToneCategory.CALM, 0xFF0F6B5D, 0x260F6B5D, R.raw.tone_leisurely),
+        BuiltInToneSpec("tactfully", "কোমল ভোর", "মিষ্টি ও শান্ত জাগরণী সুর", "স্টুডিও • লুপ", ToneCategory.MELODY, 0xFFC84B11, 0x26C84B11, R.raw.tone_tactfully),
+        BuiltInToneSpec("surging", "ভোরের ঢেউ", "ধীরে জেগে ওঠা প্রাণবন্ত সুর", "স্টুডিও • লুপ", ToneCategory.MELODY, 0xFFC84B11, 0x26C84B11, R.raw.tone_surging),
+        BuiltInToneSpec("flyer", "পাখনা", "হালকা ও ফুরফুরে সকালের মেলোডি", "স্টুডিও • লুপ", ToneCategory.MELODY, 0xFF9E5A1B, 0x269E5A1B, R.raw.tone_flyer),
+        BuiltInToneSpec("neon", "নিয়ন গ্লো", "আধুনিক ও উজ্জ্বল অ্যালার্ম সুর", "স্টুডিও • লুপ", ToneCategory.CLASSIC, 0xFF9E5A1B, 0x269E5A1B, R.raw.tone_neon),
+        BuiltInToneSpec("helium", "হালকা আলো", "পরিষ্কার ও সতেজ সকালের ঘণ্টা", "স্টুডিও • লুপ", ToneCategory.CLASSIC, 0xFF755A4A, 0x26755A4A, R.raw.tone_helium)
     )
 
     val defaultTone: BuiltInToneSpec = builtInTones.first()

@@ -68,47 +68,40 @@ object TonePreviewPlayer {
         }
         scheduleAutoStop(myGen, onError)
 
-        scope.launch(Dispatchers.IO) {
-            val builtIn = AlarmToneCatalog.findBuiltIn(uriString)
-            val wavFile = builtIn?.let {
-                runCatching { ProceduralToneGenerator.getOrCreateWavFile(context, it.id) }.getOrNull()
-            }
-            withContext(Dispatchers.Main) {
-                synchronized(lock) {
-                    if (myGen != generation) return@synchronized
-                    val attrs = AudioAttributes.Builder()
-                        .setUsage(AudioAttributes.USAGE_ALARM)
-                        .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
-                        .build()
-                    runCatching {
-                        val mp = MediaPlayer().apply {
-                            setAudioAttributes(attrs)
-                            isLooping = true
-                            setOnErrorListener { _, _, _ ->
-                                stop()
-                                onError()
-                                true
-                            }
-                            if (wavFile != null && wavFile.exists()) {
-                                FileInputStream(wavFile).use { setDataSource(it.fd) }
-                            } else {
-                                setDataSource(context, Uri.parse(uriString))
-                            }
-                            setOnPreparedListener { prepared ->
-                                synchronized(lock) {
-                                    if (myGen == generation) {
-                                        prepared.setVolume(0.90f, 0.90f)
-                                        prepared.start()
-                                    } else {
-                                        releaseQuietly(prepared)
-                                    }
+        scope.launch(Dispatchers.Main) {
+            val builtIn = AlarmToneCatalog.findBuiltIn(uriString) ?: AlarmToneCatalog.defaultTone
+            synchronized(lock) {
+                if (myGen != generation) return@synchronized
+                val attrs = AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_ALARM)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
+                    .build()
+                runCatching {
+                    val mp = MediaPlayer().apply {
+                        setAudioAttributes(attrs)
+                        isLooping = true
+                        setOnErrorListener { _, _, _ ->
+                            stop()
+                            onError()
+                            true
+                        }
+                        context.resources.openRawResourceFd(builtIn.rawResId).use { afd ->
+                            setDataSource(afd.fileDescriptor, afd.startOffset, afd.length)
+                        }
+                        setOnPreparedListener { prepared ->
+                            synchronized(lock) {
+                                if (myGen == generation) {
+                                    prepared.setVolume(0.95f, 0.95f)
+                                    prepared.start()
+                                } else {
+                                    releaseQuietly(prepared)
                                 }
                             }
-                            prepareAsync()
                         }
-                        previewPlayer = mp
-                    }.onFailure { onError() }
-                }
+                        prepareAsync()
+                    }
+                    previewPlayer = mp
+                }.onFailure { onError() }
             }
         }
     }

@@ -759,7 +759,7 @@ fun SettingsScreen(
                     }
                     Surface(shape = CircleShape, color = cs.primaryContainer) {
                         Text(
-                            "v1.3.0",
+                            "v1.4.0",
                             color = cs.onPrimaryContainer,
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Bold,

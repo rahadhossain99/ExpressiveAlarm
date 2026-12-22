@@ -333,8 +333,7 @@ class AlarmRingingService : Service() {
             .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
             .build()
 
-        val builtIn = AlarmToneCatalog.findBuiltIn(toneUriStr)
-        val builtInWav = builtIn?.let { runCatching { ProceduralToneGenerator.getOrCreateWavFileBlocking(this, it.id) }.getOrNull() }
+        val builtIn = AlarmToneCatalog.findBuiltIn(toneUriStr) ?: AlarmToneCatalog.defaultTone
         val fallbackUri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
             ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
 
@@ -342,14 +341,8 @@ class AlarmRingingService : Service() {
         var preparedOk = false
         runCatching {
             player.setAudioAttributes(audioAttrs)
-            if (builtInWav != null && builtInWav.exists()) {
-                FileInputStream(builtInWav).use { player.setDataSource(it.fd) }
-            } else if (toneUriStr.isNotBlank() && builtIn == null) {
-                player.setDataSource(this, Uri.parse(toneUriStr))
-            } else if (fallbackUri != null) {
-                player.setDataSource(this, fallbackUri)
-            } else {
-                return
+            resources.openRawResourceFd(builtIn.rawResId).use { afd ->
+                player.setDataSource(afd.fileDescriptor, afd.startOffset, afd.length)
             }
             player.isLooping = true
             player.prepare()

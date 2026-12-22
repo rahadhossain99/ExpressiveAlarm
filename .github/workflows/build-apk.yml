@@ -62,23 +62,23 @@ jobs:
           BUILD_TYPE="${{ github.event.inputs.build_type || 'release' }}"
           if [ "$BUILD_TYPE" = "debug" ]; then
             gradle assembleDebug --build-cache --parallel
-            cp app/build/outputs/apk/debug/*.apk ExpressiveAlarm-v1.3.0.apk
+            cp app/build/outputs/apk/debug/*.apk ExpressiveAlarm-v1.4.0.apk
           else
             gradle assembleRelease --build-cache --parallel
-            cp app/build/outputs/apk/release/*.apk ExpressiveAlarm-v1.3.0.apk
+            cp app/build/outputs/apk/release/*.apk ExpressiveAlarm-v1.4.0.apk
           fi
 
       - name: Publish APK Artifact
         uses: actions/upload-artifact@v7
         with:
-          name: ExpressiveAlarm-v1.3.0-apk
-          path: ExpressiveAlarm-v1.3.0.apk
+          name: ExpressiveAlarm-v1.4.0-apk
+          path: ExpressiveAlarm-v1.4.0.apk
 
       - name: Publish GitHub Release
         if: github.event_name == 'push'
         uses: softprops/action-gh-release@v3
         with:
-          tag_name: "v1.3.0-${{ github.run_number }}"
-          name: "ExpressiveAlarm v1.3.0 — Clean UI & Curated Sounds (Build #${{ github.run_number }})"
-          body: "UI & audio polish: Fixed Bengali page titles wrapping mid-word, removed duplicate top + button, kept bottom + FAB anchored across all tabs so the nav bar never shifts, and replaced the cluttered ringtone list with 8 curated built-in alarm melodies."
-          files: ExpressiveAlarm-v1.3.0.apk
+          tag_name: "v1.4.0-${{ github.run_number }}"
+          name: "ExpressiveAlarm v1.4.0 — Real Studio Sounds (Build #${{ github.run_number }})"
+          body: "Audio upgrade: Replaced synthesized sounds with 8 real studio-quality Ogg Vorbis alarm melodies bundled offline in res/raw (OxygenOS & AOSP curated collection: Ripple, Stars, Leisurely, Tactfully, Surging, Flyer, Neon, Helium)."
+          files: ExpressiveAlarm-v1.4.0.apk
