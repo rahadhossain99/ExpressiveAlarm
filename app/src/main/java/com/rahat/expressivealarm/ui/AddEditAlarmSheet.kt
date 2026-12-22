@@ -1,8 +1,12 @@
 package com.rahat.expressivealarm.ui
 
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -29,12 +33,16 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TimeInput
+import androidx.compose.material3.TimePicker
+import androidx.compose.material3.TimePickerDefaults
 import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -84,23 +92,18 @@ fun AddEditAlarmSheet(
     val stateKey = editingAlarm?.id
     val initHour24 = (editingAlarm?.hour24 ?: 6).coerceIn(0, 23)
     val initMinute = (editingAlarm?.minute ?: 0).coerceIn(0, 59)
-    var isPm by remember(stateKey) { mutableStateOf(initHour24 >= 12) }
-    var hour12 by remember(stateKey) {
-        val h = initHour24 % 12
-        mutableIntStateOf(if (h == 0) 12 else h)
-    }
-    var minute by remember(stateKey) { mutableIntStateOf(initMinute) }
+    val timePickerState = rememberTimePickerState(
+        initialHour = initHour24,
+        initialMinute = initMinute,
+        is24Hour = false
+    )
+    var useKeyboardInput by remember(stateKey) { mutableStateOf(false) }
     var label by remember(stateKey) { mutableStateOf(editingAlarm?.label ?: "সকালের অ্যালার্ম") }
     var repeatDays by remember(stateKey) { mutableStateOf(editingAlarm?.repeatDays ?: emptySet()) }
     var enabled by remember(stateKey) { mutableStateOf(editingAlarm?.enabled ?: true) }
 
-    val safeHour12 = hour12.coerceIn(1, 12)
-    val safeMinute = minute.coerceIn(0, 59)
-    val currentHour24 = when {
-        !isPm && safeHour12 == 12 -> 0
-        isPm && safeHour12 != 12 -> safeHour12 + 12
-        else -> safeHour12
-    }
+    val currentHour24 = timePickerState.hour.coerceIn(0, 23)
+    val safeMinute = timePickerState.minute.coerceIn(0, 59)
     val duplicateAlarm = existingAlarms.firstOrNull { other ->
         other.enabled && other.id != editingAlarm?.id &&
             other.hour24 == currentHour24 && other.minute == safeMinute
@@ -124,7 +127,7 @@ fun AddEditAlarmSheet(
         onSave(
             AlarmItem(
                 id = newId,
-                hour24 = currentHour24.coerceIn(0, 23),
+                hour24 = currentHour24,
                 minute = safeMinute,
                 label = label.trim().ifEmpty { "অ্যালার্ম" },
                 enabled = enabled,
@@ -179,18 +182,66 @@ fun AddEditAlarmSheet(
                 }
             }
 
-            Spacer(Modifier.height(16.dp))
+            Spacer(Modifier.height(10.dp))
 
-            ExpressiveWheelTimePicker(
-                initialHour12 = safeHour12,
-                initialMinute = safeMinute,
-                initialIsPm = isPm,
-                onTimeChange = { h, m, pm ->
-                    hour12 = h
-                    minute = m
-                    isPm = pm
+            // Pixel-native mode switch: Clock Dial vs Keyboard TimeInput
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.Center
+            ) {
+                Surface(
+                    shape = CircleShape,
+                    color = cs.surfaceContainerHigh,
+                    modifier = Modifier
+                        .clip(CircleShape)
+                        .expressivePressScale(onClick = {
+                            haptics?.tick()
+                            useKeyboardInput = !useKeyboardInput
+                        })
+                ) {
+                    Text(
+                        text = if (useKeyboardInput) "ঘড়ির ডায়াল ব্যবহার করুন" else "কিবোর্ডে সময় লিখুন",
+                        color = cs.primary,
+                        fontSize = 12.5.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+                    )
                 }
+            }
+
+            Spacer(Modifier.height(14.dp))
+
+            val pickerColors = TimePickerDefaults.colors(
+                clockDialColor = cs.surfaceContainerHigh,
+                selectorColor = cs.primary,
+                containerColor = cs.surfaceContainer,
+                periodSelectorBorderColor = cs.outlineVariant,
+                periodSelectorSelectedContainerColor = cs.primaryContainer,
+                periodSelectorSelectedContentColor = cs.onPrimaryContainer,
+                periodSelectorUnselectedContainerColor = cs.surfaceContainerLow,
+                periodSelectorUnselectedContentColor = cs.onSurfaceVariant,
+                timeSelectorSelectedContainerColor = cs.primaryContainer,
+                timeSelectorSelectedContentColor = cs.onPrimaryContainer,
+                timeSelectorUnselectedContainerColor = cs.surfaceContainerLow,
+                timeSelectorUnselectedContentColor = cs.onSurface
             )
+
+            Box(
+                modifier = Modifier.fillMaxWidth(),
+                contentAlignment = Alignment.Center
+            ) {
+                AnimatedContent(
+                    targetState = useKeyboardInput,
+                    transitionSpec = { fadeIn() togetherWith fadeOut() },
+                    label = "timePickerMode"
+                ) { keyboard ->
+                    if (keyboard) {
+                        TimeInput(state = timePickerState, colors = pickerColors)
+                    } else {
+                        TimePicker(state = timePickerState, colors = pickerColors)
+                    }
+                }
+            }
 
             if (duplicateAlarm != null) {
                 Spacer(Modifier.height(10.dp))

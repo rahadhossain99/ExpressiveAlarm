@@ -44,11 +44,15 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.material3.SwipeToDismissBox
+import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -77,7 +81,7 @@ import com.rahat.expressivealarm.engine.ToneCategory
 import com.rahat.expressivealarm.theme.ScallopBadgeShape
 import kotlinx.coroutines.delay
 
-@OptIn(ExperimentalLayoutApi::class)
+@OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
 @Composable
 fun AlarmsScreen(
     alarms: List<AlarmItem>,
@@ -94,6 +98,7 @@ fun AlarmsScreen(
     onUndoSkip: (AlarmItem) -> Unit,
     onAddAlarm: () -> Unit,
     onTestRingNow: (AlarmItem) -> Unit,
+    onRepeatDaysChange: (AlarmItem, Set<Int>) -> Unit = { _, _ -> },
     onQuickAddPreset: (hour24: Int, minute: Int, label: String) -> Unit
 ) {
     val cs = MaterialTheme.colorScheme
@@ -294,22 +299,72 @@ fun AlarmsScreen(
         }
 
         itemsIndexed(alarms, key = { _, it -> it.id }) { index, alarm ->
-            ExpressiveAlarmCard(
-                alarm = alarm,
-                nowMillis = nowMillis,
-                shape = connectedItemShape(index, alarms.size),
-                onToggle = { onToggleAlarm(alarm, it) },
-                onClick = { onEditAlarm(alarm) },
-                onDelete = { onDeleteAlarm(alarm) },
-                onSkipNext = { onSkipNext(alarm) },
-                onUndoSkip = { onUndoSkip(alarm) },
-                onTest = { onTestRingNow(alarm) },
+            val cardShape = connectedItemShape(index, alarms.size)
+            val haptics = LocalExpressiveHaptics.current
+            val dismissState = rememberSwipeToDismissBoxState(
+                confirmValueChange = { value ->
+                    if (value == SwipeToDismissBoxValue.EndToStart) {
+                        haptics?.impactMedium()
+                        onDeleteAlarm(alarm)
+                        true
+                    } else {
+                        false
+                    }
+                }
+            )
+            SwipeToDismissBox(
+                state = dismissState,
+                enableDismissFromStartToEnd = false,
+                enableDismissFromEndToStart = true,
                 modifier = Modifier.animateItem(
                     fadeInSpec = tween(200),
                     placementSpec = spring(dampingRatio = 0.80f, stiffness = 420f),
                     fadeOutSpec = tween(140)
+                ),
+                backgroundContent = {
+                    val bgColor by animateColorAsState(
+                        targetValue = if (dismissState.targetValue == SwipeToDismissBoxValue.EndToStart) {
+                            cs.errorContainer
+                        } else {
+                            cs.surfaceContainerHigh
+                        },
+                        animationSpec = spring(dampingRatio = 1f, stiffness = 500f),
+                        label = "swipeBg"
+                    )
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .clip(cardShape)
+                            .background(bgColor)
+                            .padding(end = 24.dp),
+                        contentAlignment = Alignment.CenterEnd
+                    ) {
+                        Icon(
+                            imageVector = ExpressiveIcons.Delete,
+                            contentDescription = "মুছুন",
+                            tint = if (dismissState.targetValue == SwipeToDismissBoxValue.EndToStart) {
+                                cs.onErrorContainer
+                            } else {
+                                cs.onSurfaceVariant
+                            },
+                            modifier = Modifier.size(24.dp)
+                        )
+                    }
+                }
+            ) {
+                ExpressiveAlarmCard(
+                    alarm = alarm,
+                    nowMillis = nowMillis,
+                    shape = cardShape,
+                    onToggle = { onToggleAlarm(alarm, it) },
+                    onClick = { onEditAlarm(alarm) },
+                    onDelete = { onDeleteAlarm(alarm) },
+                    onSkipNext = { onSkipNext(alarm) },
+                    onUndoSkip = { onUndoSkip(alarm) },
+                    onTest = { onTestRingNow(alarm) },
+                    onRepeatDaysChange = { newDays -> onRepeatDaysChange(alarm, newDays) }
                 )
-            )
+            }
         }
 
         if (alarms.size <= 1) {
@@ -333,7 +388,7 @@ fun AlarmsScreen(
                         PresetChip("ন্যাপ · ১৫:০০") { onQuickAddPreset(15, 0, "পাওয়ার ন্যাপ") }
                     }
                     Text(
-                        "টিপস: কার্ডে লং-প্রেস করলে টেস্ট, বাদ দিন ও মোছার অপশন আসবে।",
+                        "টিপস: কার্ডে ট্যাপ করলে দিন ও টেস্ট অপশন খুলবে, আর বামে সোয়াইপ করলে মুছে যাবে।",
                         style = MaterialTheme.typography.bodySmall,
                         color = cs.onSurfaceVariant
                     )
@@ -755,11 +810,11 @@ fun SettingsScreen(
                 ) {
                     Column {
                         Text("ExpressiveAlarm", style = MaterialTheme.typography.titleMedium, color = cs.onSurface)
-                        Text("Sunrise Edition · Material 3 Expressive", style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant)
+                        Text("Pixel Native · Material 3 Expressive", style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant)
                     }
                     Surface(shape = CircleShape, color = cs.primaryContainer) {
                         Text(
-                            "v1.4.0",
+                            "v1.5.0",
                             color = cs.onPrimaryContainer,
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Bold,

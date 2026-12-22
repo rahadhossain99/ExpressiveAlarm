@@ -124,9 +124,9 @@ private fun expressiveTextStyle(
 )
 
 private val ExpressiveTypography = Typography(
-    displayLarge = expressiveTextStyle(56f, FontWeight.Bold, 0f),
-    displayMedium = expressiveTextStyle(44f, FontWeight.SemiBold, 0f),
-    displaySmall = expressiveTextStyle(36f, FontWeight.Bold, 0f),
+    displayLarge = expressiveTextStyle(56f, FontWeight.Bold, 0f).copy(fontFeatureSettings = "tnum"),
+    displayMedium = expressiveTextStyle(44f, FontWeight.SemiBold, 0f).copy(fontFeatureSettings = "tnum"),
+    displaySmall = expressiveTextStyle(36f, FontWeight.Bold, 0f).copy(fontFeatureSettings = "tnum"),
     headlineLarge = expressiveTextStyle(30f, FontWeight.Bold, 0f),
     headlineMedium = expressiveTextStyle(25f, FontWeight.Bold, 0f),
     headlineSmall = expressiveTextStyle(22f, FontWeight.SemiBold),

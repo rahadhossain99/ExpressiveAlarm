@@ -62,23 +62,23 @@ jobs:
           BUILD_TYPE="${{ github.event.inputs.build_type || 'release' }}"
           if [ "$BUILD_TYPE" = "debug" ]; then
             gradle assembleDebug --build-cache --parallel
-            cp app/build/outputs/apk/debug/*.apk ExpressiveAlarm-v1.4.0.apk
+            cp app/build/outputs/apk/debug/*.apk ExpressiveAlarm-v1.5.0.apk
           else
             gradle assembleRelease --build-cache --parallel
-            cp app/build/outputs/apk/release/*.apk ExpressiveAlarm-v1.4.0.apk
+            cp app/build/outputs/apk/release/*.apk ExpressiveAlarm-v1.5.0.apk
           fi
 
       - name: Publish APK Artifact
         uses: actions/upload-artifact@v7
         with:
-          name: ExpressiveAlarm-v1.4.0-apk
-          path: ExpressiveAlarm-v1.4.0.apk
+          name: ExpressiveAlarm-v1.5.0-apk
+          path: ExpressiveAlarm-v1.5.0.apk
 
       - name: Publish GitHub Release
         if: github.event_name == 'push'
         uses: softprops/action-gh-release@v3
         with:
-          tag_name: "v1.4.0-${{ github.run_number }}"
-          name: "ExpressiveAlarm v1.4.0 — Real Studio Sounds (Build #${{ github.run_number }})"
-          body: "Audio upgrade: Replaced synthesized sounds with 8 real studio-quality Ogg Vorbis alarm melodies bundled offline in res/raw (OxygenOS & AOSP curated collection: Ripple, Stars, Leisurely, Tactfully, Surging, Flyer, Neon, Helium)."
-          files: ExpressiveAlarm-v1.4.0.apk
+          tag_name: "v1.5.0-${{ github.run_number }}"
+          name: "ExpressiveAlarm v1.5.0 — Pixel Native Edition (Build #${{ github.run_number }})"
+          body: "Pixel Native M3 Expressive upgrade: Inline-expandable alarm cards with 7-day repeat toggles on tap, native SwipeToDismissBox delete with Undo, native Material 3 TimePicker (clock dial + keyboard input toggle), BackHandler tab navigation, and tabular numerals."
+          files: ExpressiveAlarm-v1.5.0.apk

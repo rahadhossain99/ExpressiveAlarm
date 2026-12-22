@@ -298,6 +298,7 @@ fun ExpressiveAlarmCard(
     onSkipNext: () -> Unit,
     onUndoSkip: () -> Unit,
     onTest: () -> Unit,
+    onRepeatDaysChange: (Set<Int>) -> Unit = {},
     modifier: Modifier = Modifier,
     shape: Shape = RoundedCornerShape(24.dp)
 ) {
@@ -313,6 +314,7 @@ fun ExpressiveAlarmCard(
     val containerColor by animateColorAsState(
         targetValue = when {
             skipActive -> cs.tertiaryContainer.copy(alpha = 0.78f)
+            showActions -> cs.surfaceContainerLowest
             alarm.enabled -> cs.surfaceContainerLow
             else -> cs.surfaceContainer.copy(alpha = 0.62f)
         },
@@ -329,6 +331,17 @@ fun ExpressiveAlarmCard(
         animationSpec = spring(dampingRatio = 0.76f, stiffness = 480f),
         label = "accentBarH"
     )
+    val quickDayChips = remember {
+        listOf(
+            java.util.Calendar.SATURDAY to "শ",
+            java.util.Calendar.SUNDAY to "র",
+            java.util.Calendar.MONDAY to "সো",
+            java.util.Calendar.TUESDAY to "ম",
+            java.util.Calendar.WEDNESDAY to "বু",
+            java.util.Calendar.THURSDAY to "বৃ",
+            java.util.Calendar.FRIDAY to "শু"
+        )
+    }
 
     Column(
         modifier = modifier
@@ -338,14 +351,15 @@ fun ExpressiveAlarmCard(
             .combinedClickable(
                 interactionSource = interactionSource,
                 indication = ripple(bounded = true),
-                onClickLabel = "অ্যালার্ম সম্পাদনা করুন",
-                onLongClickLabel = "টেস্ট, বাদ দিন ও মোছার অপশন দেখান",
+                onClickLabel = "অ্যালার্ম অপশন দেখান বা লুকান",
+                onLongClickLabel = "অ্যালার্ম সময় সম্পাদনা করুন",
                 onLongClick = {
                     haptics?.impactMedium()
-                    showActions = !showActions
+                    onClick()
                 },
                 onClick = {
-                    if (showActions) showActions = false else onClick()
+                    haptics?.tick()
+                    showActions = !showActions
                 }
             )
     ) {
@@ -451,6 +465,51 @@ fun ExpressiveAlarmCard(
             exit = shrinkVertically(spring(dampingRatio = 0.86f, stiffness = 500f)) + fadeOut()
         ) {
             Column {
+                // Pixel Clock-style inline quick repeat-day selector
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    quickDayChips.forEach { (dayConst, shortLabel) ->
+                        val selected = dayConst in alarm.repeatDays
+                        val bg by animateColorAsState(
+                            if (selected) cs.primary else cs.surfaceContainerHigh,
+                            spring(dampingRatio = 1f, stiffness = 500f),
+                            label = "inlineDayBg"
+                        )
+                        val fg by animateColorAsState(
+                            if (selected) cs.onPrimary else cs.onSurfaceVariant,
+                            spring(dampingRatio = 1f, stiffness = 500f),
+                            label = "inlineDayFg"
+                        )
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(36.dp)
+                                .clip(CircleShape)
+                                .background(bg)
+                                .expressivePressScale(pressedScale = 0.90f) {
+                                    haptics?.tick()
+                                    val updated = if (selected) alarm.repeatDays - dayConst else alarm.repeatDays + dayConst
+                                    onRepeatDaysChange(updated)
+                                },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = shortLabel,
+                                color = fg,
+                                fontSize = 12.sp,
+                                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                                maxLines = 1,
+                                softWrap = false
+                            )
+                        }
+                    }
+                }
+
                 HorizontalDivider(
                     color = cs.outlineVariant.copy(alpha = 0.55f),
                     thickness = 0.5.dp,
@@ -486,9 +545,9 @@ fun ExpressiveAlarmCard(
                         )
                     }
                     ActionStripButton(
-                        label = "এডিট",
+                        label = "সময় বদলান",
                         color = cs.onSurface,
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier.weight(1.15f),
                         onClick = {
                             showActions = false
                             onClick()

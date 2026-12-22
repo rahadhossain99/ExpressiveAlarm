@@ -12,6 +12,7 @@ import android.os.Bundle
 import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
@@ -204,6 +205,12 @@ class MainActivity : ComponentActivity() {
                 val motion = MaterialTheme.motionScheme
                 val haptics = rememberExpressiveHaptics(enabled = true)
 
+                BackHandler(enabled = selectedTab != AlarmTab.ALARMS && !showEditor) {
+                    TonePreviewPlayer.stop()
+                    playingUri = null
+                    selectedTab = AlarmTab.ALARMS
+                }
+
                 CompositionLocalProvider(LocalExpressiveHaptics provides haptics) {
                     Box(modifier = Modifier.fillMaxSize().background(cs.background)) {
                         AnimatedContent(
@@ -311,6 +318,17 @@ class MainActivity : ComponentActivity() {
                                             })
                                         }.onFailure {
                                             showFeedback("টেস্ট অ্যালার্ম চালু করা যায়নি")
+                                        }
+                                    },
+                                    onRepeatDaysChange = { item, newDays ->
+                                        val idx = alarms.indexOfFirst { it.id == item.id }
+                                        if (idx >= 0) {
+                                            val updated = item.copy(repeatDays = newDays, skipNextTriggerMillis = null)
+                                            alarms[idx] = updated
+                                            AlarmStore.saveAlarms(context, alarms)
+                                            if (updated.enabled) {
+                                                runCatching { AlarmScheduler.scheduleAlarm(context, updated) }
+                                            }
                                         }
                                     },
                                     onQuickAddPreset = { h24, m, label ->
