@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">অ্যালার্ম</string>
+    <string name="widget_description">পরবর্তী চালু অ্যালার্মের সময় ও নাম দেখায়।</string>
+    <string name="widget_no_alarm">কোনো অ্যালার্ম চালু নেই</string>
+</resources>

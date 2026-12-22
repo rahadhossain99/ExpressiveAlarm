@@ -1,0 +1,709 @@
+package com.rahat.expressivealarm.ui
+
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.PlatformTextStyle
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.util.lerp
+import com.rahat.expressivealarm.data.AlarmFormatters
+import com.rahat.expressivealarm.data.AlarmItem
+import com.rahat.expressivealarm.data.AlarmTab
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlin.math.abs
+
+/**
+ * Clean Material 3 Expressive floating navigation toolbar pill paired with a
+ * spring-animated active indicator capsule and crisp filled/outlined icons.
+ */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+fun ExpressiveFloatingNavBar(
+    selectedTab: AlarmTab,
+    onSelectTab: (AlarmTab) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val cs = MaterialTheme.colorScheme
+    val motion = MaterialTheme.motionScheme
+    val haptics = LocalExpressiveHaptics.current
+    val tabs = AlarmTab.entries
+
+    Surface(
+        modifier = modifier
+            .height(64.dp),
+        shape = CircleShape,
+        color = cs.surfaceContainerHighest,
+        shadowElevation = 8.dp,
+        tonalElevation = 4.dp
+    ) {
+        Row(
+            modifier = Modifier
+                .padding(horizontal = 6.dp, vertical = 6.dp)
+                .fillMaxHeight(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            tabs.forEach { tab ->
+                val isSelected = tab == selectedTab
+                val bgColor by animateColorAsState(
+                    targetValue = if (isSelected) cs.primaryContainer else Color.Transparent,
+                    animationSpec = motion.fastEffectsSpec(),
+                    label = "navPillBg"
+                )
+                val fgColor by animateColorAsState(
+                    targetValue = if (isSelected) cs.onPrimaryContainer else cs.onSurfaceVariant,
+                    animationSpec = motion.fastEffectsSpec(),
+                    label = "navPillFg"
+                )
+                val iconScale by animateFloatAsState(
+                    targetValue = if (isSelected) 1.08f else 1f,
+                    animationSpec = motion.fastSpatialSpec(),
+                    label = "navIconScale"
+                )
+                val icon = when (tab) {
+                    AlarmTab.ALARMS -> if (isSelected) ExpressiveIcons.AlarmFilled else ExpressiveIcons.Alarm
+                    AlarmTab.SOUNDS -> if (isSelected) ExpressiveIcons.MusicNoteFilled else ExpressiveIcons.MusicNote
+                    AlarmTab.SETTINGS -> ExpressiveIcons.Settings
+                }
+
+                Box(
+                    modifier = Modifier
+                        .fillMaxHeight()
+                        .clip(CircleShape)
+                        .background(bgColor)
+                        .expressivePressScale(
+                            pressedScale = 0.94f,
+                            onClick = {
+                                if (!isSelected) {
+                                    haptics.tick()
+                                    onSelectTab(tab)
+                                }
+                            }
+                        )
+                        .semantics(mergeDescendants = true) {
+                            role = Role.Tab
+                            selected = isSelected
+                            contentDescription = tab.labelBn
+                        }
+                        .padding(horizontal = if (isSelected) 18.dp else 16.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(7.dp)
+                    ) {
+                        Icon(
+                            imageVector = icon,
+                            contentDescription = null,
+                            tint = fgColor,
+                            modifier = Modifier
+                                .size(22.dp)
+                                .graphicsLayer {
+                                    scaleX = iconScale
+                                    scaleY = iconScale
+                                }
+                        )
+                        AnimatedVisibility(
+                            visible = isSelected,
+                            enter = fadeIn(motion.fastEffectsSpec()),
+                            exit = fadeOut(motion.fastEffectsSpec())
+                        ) {
+                            Text(
+                                text = tab.labelBn,
+                                color = fgColor,
+                                fontSize = 13.5.sp,
+                                lineHeight = 18.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = 1,
+                                softWrap = false
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Clean Material 3 Expressive Switch with spring-animated check/close thumb icon.
+ */
+@Composable
+fun ExpressiveSwitch(
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    contentDescription: String? = null,
+    modifier: Modifier = Modifier
+) {
+    val cs = MaterialTheme.colorScheme
+    val haptics = LocalExpressiveHaptics.current
+
+    Switch(
+        checked = checked,
+        onCheckedChange = {
+            haptics.tick()
+            onCheckedChange(it)
+        },
+        modifier = modifier.semantics {
+            if (contentDescription != null) this.contentDescription = contentDescription
+        },
+        thumbContent = {
+            Icon(
+                imageVector = if (checked) ExpressiveIcons.Check else ExpressiveIcons.Close,
+                contentDescription = null,
+                modifier = Modifier.size(SwitchDefaults.IconSize)
+            )
+        },
+        colors = SwitchDefaults.colors(
+            checkedThumbColor = cs.onPrimary,
+            checkedTrackColor = cs.primary,
+            checkedIconColor = cs.primary,
+            uncheckedThumbColor = cs.outline,
+            uncheckedTrackColor = cs.surfaceContainerHighest,
+            uncheckedBorderColor = cs.outline.copy(alpha = 0.5f),
+            uncheckedIconColor = cs.surfaceContainerHighest
+        )
+    )
+}
+
+/**
+ * Expressive tonal alarm card with spring morphing corner radius, crisp tabular
+ * clock readout, single quiet subtitle, and long-press expandable action strip.
+ */
+@OptIn(ExperimentalFoundationApi::class, ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+fun ExpressiveAlarmCard(
+    alarm: AlarmItem,
+    nowMillis: Long,
+    onToggle: (Boolean) -> Unit,
+    onClick: () -> Unit,
+    onDelete: () -> Unit,
+    onSkipNext: () -> Unit,
+    onUndoSkip: () -> Unit,
+    onTest: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val cs = MaterialTheme.colorScheme
+    val motion = MaterialTheme.motionScheme
+    val haptics = LocalExpressiveHaptics.current
+    var showActions by remember(alarm.id) { mutableStateOf(false) }
+    val interactionSource = remember { MutableInteractionSource() }
+
+    val (timeText, period) = AlarmFormatters.formatTime12h(alarm.hour24, alarm.minute)
+    val repeatSummary = AlarmFormatters.formatRepeatDaysBn(alarm.repeatDays)
+    val skipActive = isSkipActive(alarm, nowMillis)
+
+    val containerColor by animateColorAsState(
+        targetValue = when {
+            skipActive -> cs.tertiaryContainer.copy(alpha = 0.72f)
+            alarm.enabled -> cs.surfaceContainerLow
+            else -> cs.surfaceContainer.copy(alpha = 0.65f)
+        },
+        animationSpec = motion.defaultEffectsSpec(),
+        label = "alarmCardBg"
+    )
+    val cornerRadius by animateDpAsState(
+        targetValue = if (showActions) 24.dp else 28.dp,
+        animationSpec = motion.fastSpatialSpec(),
+        label = "alarmCardRadius"
+    )
+    val timeColor by animateColorAsState(
+        targetValue = if (alarm.enabled) cs.onSurface else cs.onSurfaceVariant.copy(alpha = 0.6f),
+        animationSpec = motion.defaultEffectsSpec(),
+        label = "alarmTimeColor"
+    )
+
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(cornerRadius))
+            .background(containerColor)
+            .combinedClickable(
+                interactionSource = interactionSource,
+                indication = null,
+                onClickLabel = "অ্যালার্ম সম্পাদনা করুন",
+                onLongClickLabel = "টেস্ট, বাদ দিন ও মোছার অপশন দেখান",
+                onLongClick = {
+                    haptics.impactMedium()
+                    showActions = !showActions
+                },
+                onClick = {
+                    if (showActions) showActions = false else onClick()
+                }
+            )
+            .expressivePressScale(pressedScale = 0.98f, interactionSource = interactionSource)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 20.dp, vertical = 16.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = buildAnnotatedString {
+                        append(timeText)
+                        append(" ")
+                        withStyle(
+                            SpanStyle(
+                                color = timeColor.copy(alpha = 0.72f),
+                                fontSize = 17.sp,
+                                fontWeight = FontWeight.Medium,
+                                letterSpacing = 0.sp
+                            )
+                        ) { append(period) }
+                    },
+                    style = TextStyle(
+                        color = timeColor,
+                        fontSize = 44.sp,
+                        lineHeight = 54.sp,
+                        fontWeight = FontWeight.Medium,
+                        letterSpacing = (-1.1).sp,
+                        fontFeatureSettings = "tnum",
+                        platformStyle = PlatformTextStyle(includeFontPadding = false)
+                    ),
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Clip
+                )
+                Spacer(Modifier.height(2.dp))
+                Text(
+                    text = "${alarm.label} · $repeatSummary",
+                    color = if (alarm.enabled) cs.onSurfaceVariant else cs.onSurfaceVariant.copy(alpha = 0.55f),
+                    fontSize = 14.sp,
+                    lineHeight = 20.sp,
+                    fontWeight = FontWeight.Normal,
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis
+                )
+
+                if (alarm.enabled && alarm.repeatDays.isNotEmpty() && skipActive) {
+                    Spacer(Modifier.height(8.dp))
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Surface(
+                            shape = CircleShape,
+                            color = cs.tertiary,
+                            contentColor = cs.onTertiary
+                        ) {
+                            Text(
+                                text = "পরেরবার বাদ যাবে",
+                                fontSize = 11.5.sp,
+                                lineHeight = 16.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                            )
+                        }
+                        Text(
+                            text = "ফিরিয়ে আনুন",
+                            color = cs.onTertiaryContainer,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            modifier = Modifier
+                                .clip(CircleShape)
+                                .expressivePressScale(onClick = onUndoSkip)
+                                .padding(horizontal = 8.dp, vertical = 4.dp)
+                        )
+                    }
+                }
+            }
+
+            Spacer(Modifier.width(12.dp))
+            ExpressiveSwitch(
+                checked = alarm.enabled,
+                onCheckedChange = onToggle,
+                contentDescription = "${alarm.label} অ্যালার্ম"
+            )
+        }
+
+        AnimatedVisibility(
+            visible = showActions,
+            enter = expandVertically(motion.fastSpatialSpec()) + fadeIn(motion.fastEffectsSpec()),
+            exit = shrinkVertically(motion.fastSpatialSpec()) + fadeOut(motion.fastEffectsSpec())
+        ) {
+            Column {
+                HorizontalDivider(
+                    color = cs.outlineVariant.copy(alpha = 0.55f),
+                    thickness = 0.5.dp,
+                    modifier = Modifier.padding(horizontal = 20.dp)
+                )
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 50.dp)
+                        .padding(horizontal = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    ActionStripButton(
+                        label = "টেস্ট",
+                        color = cs.primary,
+                        icon = ExpressiveIcons.Play,
+                        modifier = Modifier.weight(1f),
+                        onClick = {
+                            showActions = false
+                            haptics.impactMedium()
+                            onTest()
+                        }
+                    )
+                    if (alarm.enabled && alarm.repeatDays.isNotEmpty() && !skipActive) {
+                        ActionStripButton(
+                            label = "বাদ দিন",
+                            color = cs.onSurfaceVariant,
+                            modifier = Modifier.weight(1f),
+                            onClick = {
+                                showActions = false
+                                onSkipNext()
+                            }
+                        )
+                    }
+                    ActionStripButton(
+                        label = "এডিট",
+                        color = cs.onSurfaceVariant,
+                        modifier = Modifier.weight(1f),
+                        onClick = {
+                            showActions = false
+                            onClick()
+                        }
+                    )
+                    ActionStripButton(
+                        label = "মুছুন",
+                        color = cs.error,
+                        icon = ExpressiveIcons.Delete,
+                        modifier = Modifier.weight(1f),
+                        onClick = {
+                            showActions = false
+                            haptics.impactMedium()
+                            onDelete()
+                        }
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ActionStripButton(
+    label: String,
+    color: Color,
+    modifier: Modifier = Modifier,
+    icon: androidx.compose.ui.graphics.vector.ImageVector? = null,
+    onClick: () -> Unit
+) {
+    Box(
+        modifier = modifier
+            .heightIn(min = 48.dp)
+            .clip(CircleShape)
+            .expressivePressScale(pressedScale = 0.94f, onClick = onClick)
+            .semantics(mergeDescendants = true) {
+                role = Role.Button
+                contentDescription = label
+            },
+        contentAlignment = Alignment.Center
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            if (icon != null) {
+                Icon(icon, contentDescription = null, tint = color, modifier = Modifier.size(14.dp))
+            }
+            Text(
+                text = label,
+                color = color,
+                fontSize = 13.sp,
+                lineHeight = 18.sp,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                softWrap = false
+            )
+        }
+    }
+}
+
+/**
+ * Silky snap-scrolling Material 3 Expressive wheel time picker with soft tonal
+ * selection lens and lightweight vertical fade masks.
+ */
+@Composable
+fun ExpressiveWheelTimePicker(
+    initialHour12: Int,
+    initialMinute: Int,
+    initialIsPm: Boolean,
+    onTimeChange: (hour12: Int, minute: Int, isPm: Boolean) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val cs = MaterialTheme.colorScheme
+    var curHour by remember { mutableIntStateOf(initialHour12.coerceIn(1, 12)) }
+    var curMinute by remember { mutableIntStateOf(initialMinute.coerceIn(0, 59)) }
+    var curIsPm by remember { mutableStateOf(initialIsPm) }
+    val currentOnTimeChange by rememberUpdatedState(onTimeChange)
+
+    val rowHeight = 46.dp
+    val pickerHeight = rowHeight * 5
+
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(pickerHeight)
+            .clip(RoundedCornerShape(24.dp))
+            .background(cs.surfaceContainerLow),
+        contentAlignment = Alignment.Center
+    ) {
+        // Soft expressive selection pill across center row
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp)
+                .height(rowHeight - 2.dp)
+                .clip(RoundedCornerShape(14.dp))
+                .background(cs.primaryContainer.copy(alpha = 0.65f))
+        )
+
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 18.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.Center
+        ) {
+            WheelColumn(
+                items = (1..12).map { it.toString().padStart(2, '0') },
+                initialIndex = (curHour - 1).coerceIn(0, 11),
+                infinite = true,
+                rowHeight = rowHeight,
+                modifier = Modifier.weight(1f),
+                onIndexSelected = { idx ->
+                    val h = (idx + 1).coerceIn(1, 12)
+                    if (h != curHour) {
+                        curHour = h
+                        currentOnTimeChange(curHour, curMinute, curIsPm)
+                    }
+                }
+            )
+            Text(
+                text = ":",
+                color = cs.onPrimaryContainer,
+                fontSize = 26.sp,
+                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.padding(horizontal = 4.dp)
+            )
+            WheelColumn(
+                items = (0..59).map { it.toString().padStart(2, '0') },
+                initialIndex = curMinute.coerceIn(0, 59),
+                infinite = true,
+                rowHeight = rowHeight,
+                modifier = Modifier.weight(1f),
+                onIndexSelected = { idx ->
+                    val m = idx.coerceIn(0, 59)
+                    if (m != curMinute) {
+                        curMinute = m
+                        currentOnTimeChange(curHour, curMinute, curIsPm)
+                    }
+                }
+            )
+            Spacer(Modifier.width(8.dp))
+            WheelColumn(
+                items = listOf("AM", "PM"),
+                initialIndex = if (curIsPm) 1 else 0,
+                infinite = false,
+                rowHeight = rowHeight,
+                modifier = Modifier.weight(0.85f),
+                onIndexSelected = { idx ->
+                    val pm = idx == 1
+                    if (pm != curIsPm) {
+                        curIsPm = pm
+                        currentOnTimeChange(curHour, curMinute, curIsPm)
+                    }
+                }
+            )
+        }
+
+        // Top and bottom soft fade masks
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(rowHeight * 1.3f)
+                .align(Alignment.TopCenter)
+                .background(
+                    Brush.verticalGradient(
+                        listOf(cs.surfaceContainerLow, cs.surfaceContainerLow.copy(alpha = 0f))
+                    )
+                )
+        )
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(rowHeight * 1.3f)
+                .align(Alignment.BottomCenter)
+                .background(
+                    Brush.verticalGradient(
+                        listOf(cs.surfaceContainerLow.copy(alpha = 0f), cs.surfaceContainerLow)
+                    )
+                )
+        )
+    }
+}
+
+@Composable
+private fun WheelColumn(
+    items: List<String>,
+    initialIndex: Int,
+    infinite: Boolean,
+    rowHeight: Dp,
+    modifier: Modifier = Modifier,
+    onIndexSelected: (Int) -> Unit
+) {
+    val cs = MaterialTheme.colorScheme
+    val haptics = LocalExpressiveHaptics.current
+    val density = LocalDensity.current
+    val count = items.size
+    if (count == 0) return
+
+    val safeInit = initialIndex.coerceIn(0, count - 1)
+    val totalCount = if (infinite) count * 60 else count
+    val startIdx = if (infinite) {
+        val mid = (totalCount / 2) - ((totalCount / 2) % count)
+        mid + safeInit
+    } else safeInit
+
+    val listState = rememberLazyListState(initialFirstVisibleItemIndex = startIdx)
+    val flingBehavior = rememberSnapFlingBehavior(lazyListState = listState)
+    val currentOnSelected by rememberUpdatedState(onIndexSelected)
+    val rowHeightPx = with(density) { rowHeight.toPx() }.coerceAtLeast(1f)
+
+    LaunchedEffect(listState, count) {
+        var lastEmitted = safeInit
+        snapshotFlow {
+            val info = listState.layoutInfo
+            if (info.visibleItemsInfo.isEmpty()) null
+            else {
+                val center = (info.viewportStartOffset + info.viewportEndOffset) / 2
+                info.visibleItemsInfo.minByOrNull { abs((it.offset + it.size / 2) - center) }
+                    ?.index?.let { raw -> ((raw % count) + count) % count }
+            }
+        }
+            .distinctUntilChanged()
+            .collect { selected ->
+                if (selected != null && selected in 0 until count && selected != lastEmitted) {
+                    lastEmitted = selected
+                    haptics.tick()
+                    currentOnSelected(selected)
+                }
+            }
+    }
+
+    LazyColumn(
+        state = listState,
+        flingBehavior = flingBehavior,
+        contentPadding = PaddingValues(vertical = rowHeight * 2),
+        modifier = modifier.height(rowHeight * 5),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        items(count = totalCount) { rawIdx ->
+            val label = items[((rawIdx % count) + count) % count]
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(rowHeight)
+                    .graphicsLayer {
+                        val info = listState.layoutInfo
+                        val itemInfo = info.visibleItemsInfo.firstOrNull { it.index == rawIdx }
+                        if (itemInfo != null) {
+                            val center = (info.viewportStartOffset + info.viewportEndOffset) / 2f
+                            val itemCenter = itemInfo.offset + itemInfo.size / 2f
+                            val norm = ((itemCenter - center) / (rowHeightPx * 2.1f)).coerceIn(-1f, 1f)
+                            val a = abs(norm)
+                            scaleY = lerp(1f, 0.86f, a)
+                            scaleX = lerp(1f, 0.92f, a)
+                            alpha = lerp(1f, 0.28f, a)
+                        }
+                    },
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = label,
+                    style = TextStyle(
+                        color = cs.onSurface,
+                        fontSize = 25.sp,
+                        lineHeight = 31.sp,
+                        fontWeight = FontWeight.Medium,
+                        fontFeatureSettings = "tnum",
+                        platformStyle = PlatformTextStyle(includeFontPadding = false)
+                    ),
+                    maxLines = 1,
+                    softWrap = false
+                )
+            }
+        }
+    }
+}
