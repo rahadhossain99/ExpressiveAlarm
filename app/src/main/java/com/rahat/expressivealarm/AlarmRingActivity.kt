@@ -135,16 +135,18 @@ class AlarmRingActivity : ComponentActivity() {
         fun triggerAction(serviceAction: String, snoozeMinutes: Int = primarySnooze) {
             if (actionSent) return
             actionSent = true
-            startService(Intent(this, AlarmRingingService::class.java).apply {
-                action = serviceAction
-                putExtra(AlarmScheduler.EXTRA_ALARM_ID, alarmId)
-                putExtra(AlarmScheduler.EXTRA_ALARM_LABEL, label)
-                putExtra(AlarmScheduler.EXTRA_SNOOZE_MINUTES, snoozeMinutes)
-                putExtra(AlarmScheduler.EXTRA_RING_DURATION, ringDuration)
-                putExtra(AlarmScheduler.EXTRA_VIBRATE, vibrate)
-                putExtra("snoozeCount", snoozeCount)
-                putExtra("maxSnoozeCount", maxSnoozeCount)
-            })
+            runCatching {
+                startService(Intent(this, AlarmRingingService::class.java).apply {
+                    action = serviceAction
+                    putExtra(AlarmScheduler.EXTRA_ALARM_ID, alarmId)
+                    putExtra(AlarmScheduler.EXTRA_ALARM_LABEL, label)
+                    putExtra(AlarmScheduler.EXTRA_SNOOZE_MINUTES, snoozeMinutes)
+                    putExtra(AlarmScheduler.EXTRA_RING_DURATION, ringDuration)
+                    putExtra(AlarmScheduler.EXTRA_VIBRATE, vibrate)
+                    putExtra("snoozeCount", snoozeCount)
+                    putExtra("maxSnoozeCount", maxSnoozeCount)
+                })
+            }
             finish()
         }
 

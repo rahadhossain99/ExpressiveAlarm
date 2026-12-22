@@ -277,7 +277,7 @@ class MainActivity : ComponentActivity() {
                                             val updated = item.copy(skipNextTriggerMillis = skipped)
                                             alarms[idx] = updated
                                             AlarmStore.saveAlarms(context, alarms)
-                                            AlarmScheduler.scheduleAlarm(context, updated)
+                                            runCatching { AlarmScheduler.scheduleAlarm(context, updated) }
                                             showFeedback("পরেরবার বাদ যাবে · ${formatDayAndClockBn(skipped)}")
                                         }
                                     },
@@ -287,7 +287,7 @@ class MainActivity : ComponentActivity() {
                                             val updated = item.copy(skipNextTriggerMillis = null)
                                             alarms[idx] = updated
                                             AlarmStore.saveAlarms(context, alarms)
-                                            AlarmScheduler.scheduleAlarm(context, updated)
+                                            runCatching { AlarmScheduler.scheduleAlarm(context, updated) }
                                             showFeedback("বাদ দেওয়া ফিরিয়ে আনা হয়েছে")
                                         }
                                     },
@@ -299,15 +299,19 @@ class MainActivity : ComponentActivity() {
                                         val (t, p) = AlarmFormatters.formatTime12h(item.hour24, item.minute)
                                         val defaults = AlarmSettings()
                                         showFeedback("টেস্ট অ্যালার্ম চালু হচ্ছে: ${item.label}")
-                                        sendBroadcast(Intent(context, AlarmReceiver::class.java).apply {
-                                            action = AlarmScheduler.ACTION_TRIGGER_ALARM
-                                            putExtra(AlarmScheduler.EXTRA_ALARM_ID, item.id)
-                                            putExtra(AlarmScheduler.EXTRA_ALARM_LABEL, item.label)
-                                            putExtra(AlarmScheduler.EXTRA_ALARM_TIME, "$t $p")
-                                            putExtra(AlarmScheduler.EXTRA_SNOOZE_MINUTES, defaults.primarySnoozeMinutes)
-                                            putExtra(AlarmScheduler.EXTRA_RING_DURATION, defaults.ringDurationMinutes)
-                                            putExtra(AlarmScheduler.EXTRA_VIBRATE, true)
-                                        })
+                                        runCatching {
+                                            sendBroadcast(Intent(context, AlarmReceiver::class.java).apply {
+                                                action = AlarmScheduler.ACTION_TRIGGER_ALARM
+                                                putExtra(AlarmScheduler.EXTRA_ALARM_ID, item.id)
+                                                putExtra(AlarmScheduler.EXTRA_ALARM_LABEL, item.label)
+                                                putExtra(AlarmScheduler.EXTRA_ALARM_TIME, "$t $p")
+                                                putExtra(AlarmScheduler.EXTRA_SNOOZE_MINUTES, defaults.primarySnoozeMinutes)
+                                                putExtra(AlarmScheduler.EXTRA_RING_DURATION, defaults.ringDurationMinutes)
+                                                putExtra(AlarmScheduler.EXTRA_VIBRATE, true)
+                                            })
+                                        }.onFailure {
+                                            showFeedback("টেস্ট অ্যালার্ম চালু করা যায়নি")
+                                        }
                                     },
                                     onQuickAddPreset = { h24, m, label ->
                                         val newId = (alarms.maxOfOrNull { it.id } ?: 100) + 1

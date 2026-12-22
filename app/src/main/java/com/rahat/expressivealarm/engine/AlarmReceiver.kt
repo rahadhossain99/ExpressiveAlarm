@@ -54,9 +54,22 @@ class AlarmReceiver : BroadcastReceiver() {
                 putExtra(AlarmScheduler.EXTRA_IS_SNOOZE, isSnooze)
                 putExtra(AlarmScheduler.EXTRA_SNOOZE_COUNT, intent.getIntExtra(AlarmScheduler.EXTRA_SNOOZE_COUNT, 0))
             }
-            ContextCompat.startForegroundService(context, serviceIntent)
+            runCatching {
+                ContextCompat.startForegroundService(context, serviceIntent)
+            }.onFailure {
+                // Fallback direct activity launch if foreground start was blocked
+                runCatching {
+                    val ringIntent = Intent(context, com.rahat.expressivealarm.AlarmRingActivity::class.java).apply {
+                        flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP
+                        putExtras(serviceIntent)
+                    }
+                    context.startActivity(ringIntent)
+                }
+            }
+        } catch (_: Throwable) {
+            // Never crash the BroadcastReceiver process
         } finally {
-            if (wakeLock?.isHeld == true) wakeLock.release()
+            runCatching { if (wakeLock?.isHeld == true) wakeLock.release() }
         }
     }
 

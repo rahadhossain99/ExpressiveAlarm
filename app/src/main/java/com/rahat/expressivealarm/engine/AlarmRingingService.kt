@@ -38,8 +38,8 @@ import java.io.FileInputStream
 class AlarmRingingService : Service() {
 
     companion object {
-        const val CHANNEL_ALARM = "glass_alarm_ring_channel_v2"
-        const val CHANNEL_MISSED = "glass_alarm_missed_channel_v2"
+        const val CHANNEL_ALARM = "expressive_alarm_ring_channel_v1"
+        const val CHANNEL_MISSED = "expressive_alarm_missed_channel_v1"
         const val NOTIFICATION_ID = 9001
         private const val MISSED_BASE_ID = 9500
 
@@ -190,31 +190,47 @@ class AlarmRingingService : Service() {
         isRinging = true
 
         val notification = buildRingingNotification()
-        val baseType = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+        val fgsType = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK
         } else 0
-        val fgsType = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE &&
-            AlarmScheduler.canScheduleExact(this)
-        ) {
-            baseType or ServiceInfo.FOREGROUND_SERVICE_TYPE_SYSTEM_EXEMPTED
-        } else baseType
 
         try {
             ServiceCompat.startForeground(this, NOTIFICATION_ID, notification, fgsType)
-        } catch (_: SecurityException) {
-            ServiceCompat.startForeground(this, NOTIFICATION_ID, notification, baseType)
+        } catch (_: Throwable) {
+            runCatching {
+                startForeground(NOTIFICATION_ID, notification)
+            }
         }
 
         // Power button always snoozes (fixed), so the screen-off receiver
         // is always registered while ringing.
         if (!isScreenOffRegistered) {
-            ContextCompat.registerReceiver(
-                this,
-                screenOffReceiver,
-                IntentFilter(Intent.ACTION_SCREEN_OFF),
-                ContextCompat.RECEIVER_NOT_EXPORTED
-            )
-            isScreenOffRegistered = true
+            runCatching {
+                ContextCompat.registerReceiver(
+                    this,
+                    screenOffReceiver,
+                    IntentFilter(Intent.ACTION_SCREEN_OFF),
+                    ContextCompat.RECEIVER_NOT_EXPORTED
+                )
+                isScreenOffRegistered = true
+            }
+        }
+
+        // Ensure the full-screen ringing screen appears immediately on test rings
+        // (and when unlocked where Android may show only a heads-up notification).
+        runCatching {
+            val ringIntent = Intent(this, AlarmRingActivity::class.java).apply {
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP
+                putExtra(AlarmScheduler.EXTRA_ALARM_ID, currentAlarmId)
+                putExtra(AlarmScheduler.EXTRA_ALARM_LABEL, currentLabel)
+                putExtra(AlarmScheduler.EXTRA_ALARM_TIME, currentTime)
+                putExtra(AlarmScheduler.EXTRA_SNOOZE_MINUTES, FIXED_SNOOZE_MINUTES)
+                putExtra(AlarmScheduler.EXTRA_RING_DURATION, currentRingDuration)
+                putExtra(AlarmScheduler.EXTRA_VIBRATE, currentVibrate)
+                putExtra("snoozeCount", currentSnoozeCount)
+                putExtra("maxSnoozeCount", currentMaxSnoozeCount)
+            }
+            startActivity(ringIntent)
         }
 
         // Gradual volume is always on (fixed behaviour).
@@ -330,20 +346,24 @@ class AlarmRingingService : Service() {
                 FileInputStream(builtInWav).use { player.setDataSource(it.fd) }
             } else if (toneUriStr.isNotBlank() && builtIn == null) {
                 player.setDataSource(this, Uri.parse(toneUriStr))
-            } else {
+            } else if (fallbackUri != null) {
                 player.setDataSource(this, fallbackUri)
+            } else {
+                return
             }
             player.isLooping = true
             player.prepare()
             preparedOk = true
         }.onFailure {
-            runCatching {
-                player.reset()
-                player.setAudioAttributes(audioAttrs)
-                player.setDataSource(this, fallbackUri)
-                player.isLooping = true
-                player.prepare()
-                preparedOk = true
+            if (fallbackUri != null) {
+                runCatching {
+                    player.reset()
+                    player.setAudioAttributes(audioAttrs)
+                    player.setDataSource(this, fallbackUri)
+                    player.isLooping = true
+                    player.prepare()
+                    preparedOk = true
+                }
             }
         }
 
